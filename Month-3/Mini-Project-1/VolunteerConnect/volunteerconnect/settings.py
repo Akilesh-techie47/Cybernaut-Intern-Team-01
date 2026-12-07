@@ -4,6 +4,10 @@ Django settings for the VolunteerConnect demo project.
 Configuration is read from environment variables. The defaults are development-only
 and are safe for a local demo; production deployments must set a real SECRET_KEY and
 DEBUG=0.
+
+For Render.com production: set DEBUG=0, SECRET_KEY, DATABASE_URL, ALLOWED_HOSTS,
+CSRF_TRUSTED_ORIGINS. Render automatically provides DATABASE_URL and a PostgreSQL
+database; local development falls back to SQLite.
 """
 
 import os
@@ -24,6 +28,7 @@ def env_list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
 
 
+# Security
 DEBUG = env_bool("DEBUG", "1")
 TESTING = "test" in sys.argv
 
@@ -42,6 +47,18 @@ CSRF_TRUSTED_ORIGINS = env_list(
     "http://127.0.0.1:8000,http://localhost:8000",
 )
 
+# Security headers for production (HTTPS)
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("X-Forwarded-Proto", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_SECONDS = 31536000
+    # Use the common safe defaults; Render terminates TLS so X-Forwarded-Proto is set.
+
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -54,6 +71,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -81,8 +99,19 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "volunteerconnect.wsgi.application"
 
-DATABASES = {
-    "default": {
+# Database configuration
+# Render provides DATABASE_URL; local development falls back to SQLite.
+DATABASES = {}
+database_url = os.environ.get("DATABASE_URL")
+if database_url:
+    import dj_database_url
+    DATABASES["default"] = dj_database_url.config(
+        default=database_url,
+        conn_max_age=600,
+        ssl_require=not DEBUG,
+    )
+else:
+    DATABASES["default"] = {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
         "ATOMIC_REQUESTS": False,
@@ -91,7 +120,7 @@ DATABASES = {
             "timeout": 20,
         },
     }
-}
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -120,6 +149,16 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# WhiteNoise configuration for production static file serving
+if not DEBUG:
+    # Use the compressed manifest storage for production
+    STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticStorage"
+else:
+    # In development, use the cached storage for better performance
+    STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
+
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -160,4 +199,3 @@ LOGGING = {
 if TESTING:
     # Expected 403/404 responses are part of the suite; keep the test log readable.
     LOGGING["loggers"]["django.request"]["level"] = "ERROR"
-

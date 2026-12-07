@@ -388,3 +388,86 @@ The rejected action and stale state are demonstrated separately.
 
 AI assistance is used for planning, code generation, test scaffolding and documentation.
 All generated code is reviewed and run by the student. Only synthetic data is used.
+
+## Render Deployment
+
+This project can be deployed to [Render.com](https://render.com/) as a Django Web Service
+with PostgreSQL.
+
+### Prerequisites
+- A GitHub account with the repository pushed
+- A Render account
+
+### Deployment Steps
+
+1. **Push to GitHub**
+   ```bash
+   git add -A
+   git commit -m "Prepare for Render deployment"
+   git push origin master
+   ```
+
+2. **Create Render Web Service**
+   - Go to [Render.com](https://render.com/) and create a new Web Service
+   - Connect your GitHub repository
+   - Set the following options:
+     - **Environment**: Python
+     - **Build Command**: `bash build.sh`
+     - **Start Command**: `gunicorn volunteerconnect.wsgi:application`
+     - **Root Directory**: `.` (the project root)
+
+3. **Configure Environment Variables**
+   In the Render dashboard, go to your service's "Environment" section and add:
+   - `DEBUG`: `0`
+   - `SECRET_KEY`: A secure random string (generate with `python -c "import secrets; print(secrets.token_urlsafe(50))"`)
+   - `ALLOWED_HOSTS`: `https://${service.internalDomain},https://${service.domain}` (Render will substitute these)
+   - `CSRF_TRUSTED_ORIGINS`: `https://${service.internalDomain},https://${service.domain}` (Render will substitute these)
+   - `DATABASE_URL`: Render automatically provides this via the attached PostgreSQL database
+
+4. **Database**
+   - Render automatically provisions a PostgreSQL database and sets `DATABASE_URL`
+   - The `render.yaml` configuration includes a free-plan PostgreSQL database
+   - Migrations run automatically on every deploy via `build.sh`
+   - **Do not** run `seed_demo` automatically - it is for local development only
+
+5. **Create an Administrator**
+   After the first deploy, you can create an admin user via the Render console or by running:
+   ```bash
+   python manage.py createsuperuser
+   ```
+   Or via the API/Roadie after the first poll.
+
+6. **Seed Demo Data (Local Only)**
+   To populate synthetic demo data for local testing:
+   ```bash
+   python manage.py migrate
+   python manage.py seed_demo
+   ```
+   **Do not** run `seed_demo` on Render production - the free plan does not support
+   automated seeding. Use the admin interface or API instead.
+
+7. **Verify Deployment**
+   - **Static files**: Visit the service URL; ensure no 404s on CSS/JS
+   - **Login/Signup**: Test volunteer signup and organizer approval flow
+   - **Live polling**: The dashboard should show "Live" status with updating vacancy counts
+   - **API**: Visit `/api/state/` and `/health/` endpoints
+   - **Admin**: Access `/admin/` with the superuser credentials
+
+### Important Free-Plan Limitations
+- The service will sleep after 15 minutes of inactivity (first cold start 30-60s)
+- No custom domains on the free plan
+- PostgreSQL free plan has limited connections and storage
+- Only one web service per free account
+- No guaranteed uptime
+
+### Local Development vs Production
+- **Local**: Set `DEBUG=1` (default), `SECRET_KEY` generated locally, SQLite database
+- **Production (Render)**: Set `DEBUG=0`, `SECRET_KEY` from environment, PostgreSQL via `DATABASE_URL`
+- The `settings.py` configuration automatically falls back to SQLite when `DATABASE_URL` is absent
+- Run `python manage.py check` to verify configuration validity
+
+### Rolling Back
+If deployment causes issues, you can:
+- Roll back to a previous commit in the Render dashboard
+- Set `DEBUG=1` temporarily to diagnose
+- Disable the service entirely
