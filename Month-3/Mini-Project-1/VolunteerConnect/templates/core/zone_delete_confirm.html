@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Delete Zone · {{ organisation.name }}{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:zone_list' organisation.slug %}">← Zones</a></p>
+
+  <section class="page-head">
+    <div>
+      <h1>Delete Zone</h1>
+      <p class="muted">Are you sure you want to delete "{{ zone.name }}"?</p>
+    </div>
+  </section>
+
+  <div class="card narrow stack">
+    <p>This zone has <strong>{{ event_count }} event(s)</strong> and <strong>{{ shift_count }} shift(s)</strong> associated with it.</p>
+    {% if event_count > 0 or shift_count > 0 %}
+      <p class="message error">Zones with associated events or shifts cannot be deleted until those records are reassigned or removed.</p>
+    {% endif %}
+
+    <form method="post" action="{% url 'core:zone_delete' organisation.slug zone.pk %}" class="shift-actions" style="border-top: 0; padding-top: 0;">
+      {% csrf_token %}
+      <button type="submit" class="danger">Delete Zone</button>
+      <a href="{% url 'core:zone_list' organisation.slug %}" class="button-link secondary">Cancel</a>
+    </form>
+  </div>
+{% endblock %}

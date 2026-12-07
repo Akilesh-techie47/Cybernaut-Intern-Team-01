@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Announcements · VolunteerConnect{% endblock %}
+{% block content %}
+  <section class="page-head">
+    <div>
+      <h1>Announcements</h1>
+      <p class="muted">Capacity changes and coordinator updates appear here.</p>
+    </div>
+  </section>
+
+  {% if can_post %}
+    <section class="card">
+      <h2>Post an announcement</h2>
+      <form method="post" action="{% url 'core:post_announcement' %}" class="stack">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <label>Title {{ announcement_form.title }}</label>
+        <label>Body {{ announcement_form.body }}</label>
+        <button type="submit">Post announcement</button>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if announcements %}
+    <div class="announcement-list">
+      {% for announcement in announcements %}
+        <article class="card announcement">
+          <header class="page-head">
+            <h2>{{ announcement.title }}</h2>
+            <span class="badge">{{ announcement.zone.name|default:"All zones" }}</span>
+          </header>
+          <p class="muted">
+            {{ announcement.created_at|date:"d M Y, H:i" }}
+            {% if announcement.event %} · {{ announcement.event.title }}{% endif %}
+            {% if announcement.author %} · {{ announcement.author.username }}{% endif %}
+          </p>
+          <p>{{ announcement.body }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="card empty-state">
+      <h2>No announcements yet</h2>
+      <p>Capacity changes and coordinator updates will be posted here.</p>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ organisation.name }} · VolunteerConnect{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:org_list' %}">← All organisations</a></p>
+
+  <section class="page-head">
+    <div>
+      <h1>{{ organisation.name }}</h1>
+      <p class="muted">{{ organisation.description|default:"No description provided" }}</p>
+    </div>
+    {% if can_manage_org %}
+      <a href="{% url 'core:org_dashboard' organisation.slug %}" class="button-link">Manage organisation</a>
+    {% endif %}
+  </section>
+
+  {% if events %}
+    <section class="card" style="margin-bottom: 1rem;">
+      <h2>Public events</h2>
+      <div class="shift-grid">
+        {% for event in events %}
+          <article class="card shift-card">
+            <div class="shift-card-head">
+              <div>
+                <p class="eyebrow">{{ event.zone.name }}</p>
+                <h3>{{ event.title }}</h3>
+              </div>
+              <span class="badge status-approved">Public</span>
+            </div>
+            <p class="muted">{{ event.description|default:"No description provided." }}</p>
+            <p class="muted">{{ event.starts_at|date:"D d M Y, H:i" }} – {{ event.ends_at|date:"H:i" }}</p>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if shifts %}
+    <section class="card">
+      <h2>Upcoming public shifts</h2>
+      <div class="shift-grid">
+        {% for shift in shifts %}
+          <article class="card shift-card" data-shift-id="{{ shift.id }}">
+            <div class="shift-card-head">
+              <div>
+                <p class="eyebrow">{{ shift.event.title }} · {{ shift.zone.name }}</p>
+                <h3><a href="{% url 'core:shift_detail' shift.id %}">{{ shift.title }}</a></h3>
+              </div>
+              <span class="badge">{{ shift.get_status_display }}</span>
+            </div>
+            <p class="muted">
+              {{ shift.starts_at|date:"D d M Y, H:i" }} – {{ shift.ends_at|date:"H:i" }}
+            </p>
+            <dl class="metrics">
+              <div>
+                <dt>Capacity</dt>
+                <dd>{{ shift.capacity }}</dd>
+              </div>
+              <div>
+                <dt>Approved</dt>
+                <dd data-live-field="approved">{{ shift.approved_count }}</dd>
+              </div>
+              <div>
+                <dt>Pending</dt>
+                <dd data-live-field="pending">{{ shift.pending_count }}</dd>
+              </div>
+              <div>
+                <dt>Vacancies</dt>
+                <dd data-live-field="vacancies" class="vacancy">{{ shift.vacancies }}</dd>
+              </div>
+            </dl>
+            <div class="shift-actions">
+              <a href="{% url 'core:shift_detail' shift.id %}" class="button-link secondary">View Details</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% elif not events %}
+    <section class="card empty-state">
+      <h2>No published events</h2>
+      <p>This organisation has no public events at this time.</p>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}{{ organisation.name }} Dashboard · VolunteerConnect{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:org_list' %}">← Organisations</a></p>
+
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">Organisation Workspace</p>
+      <h1>{{ organisation.name }}</h1>
+      <p class="muted">{{ organisation.description|default:"" }}</p>
+    </div>
+    <div class="actions-cell">
+      <a href="{% url 'core:org_detail' organisation.slug %}" class="button-link secondary">Public page</a>
+      <a href="{% url 'core:org_event_create' organisation.slug %}" class="button-link">Create event</a>
+      <a href="{% url 'core:shift_create' organisation.slug %}" class="button-link secondary">Create shift</a>
+    </div>
+  </section>
+
+  <div class="card">
+    <div class="page-head" style="margin-bottom: 0;">
+      <div>
+        <h2>Overview</h2>
+        <p class="muted">Active since {{ organisation.created_at|date:"F Y" }} · Role: {% if is_owner %}Owner{% else %}{{ profile.get_role_display }}{% endif %}</p>
+      </div>
+      <span class="badge status-approved">{{ organisation.get_status_display }}</span>
+    </div>
+  </div>
+
+  <nav class="filter-bar" aria-label="Organisation navigation">
+    <a href="{% url 'core:org_dashboard' organisation.slug %}" class="button-link">Overview</a>
+    <a href="{% url 'core:org_event_create' organisation.slug %}" class="button-link secondary">Create event</a>
+    <a href="{% url 'core:zone_list' organisation.slug %}" class="button-link secondary">Zones ({{ zones|length }})</a>
+    <a href="{% url 'core:shift_list_org' organisation.slug %}" class="button-link secondary">Shifts ({{ shifts|length }})</a>
+    <a href="{% url 'core:announcements' %}" class="button-link secondary">Announcements</a>
+    <a href="{% url 'core:audit' %}" class="button-link secondary">Audit log</a>
+  </nav>
+
+  <section class="card">
+    <div class="page-head">
+      <h2>Events ({{ events|length }})</h2>
+      <a href="{% url 'core:org_event_create' organisation.slug %}" class="button-link secondary">+ New event</a>
+    </div>
+    {% if events %}
+      <div class="shift-grid">
+        {% for event in events %}
+          <article class="card shift-card">
+            <div class="shift-card-head">
+              <div>
+                <p class="eyebrow">{% if event.zone %}{{ event.zone.name }}{% else %}No zone{% endif %} · {{ event.get_status_display }}</p>
+                <h3>{{ event.title }}</h3>
+              </div>
+              <span class="badge {% if event.is_public %}status-approved{% else %}status-pending{% endif %}">
+                {% if event.is_public %}Public{% else %}Private{% endif %}
+              </span>
+            </div>
+            <p class="muted">
+              {{ event.starts_at|date:"d M Y H:i" }} – {{ event.ends_at|date:"H:i" }}
+            </p>
+            <div class="shift-actions">
+              <a href="{% url 'core:org_event_edit' organisation.slug event.pk %}" class="button-link secondary">Edit event</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No events yet. Create your first event to get started.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="page-head">
+      <h2>Zones ({{ zones|length }})</h2>
+      <a href="{% url 'core:zone_list' organisation.slug %}" class="button-link secondary">Manage zones</a>
+    </div>
+    {% if zones %}
+      <ul class="stack">
+        {% for zone in zones %}
+          <li><strong>{{ zone.name }}</strong>{% if zone.description %} — {{ zone.description }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-state">No zones yet. Create your first zone to organise shifts.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="page-head">
+      <h2>Shifts ({{ shifts|length }})</h2>
+      <a href="{% url 'core:shift_list_org' organisation.slug %}" class="button-link secondary">Manage shifts</a>
+    </div>
+    {% if shifts %}
+      <div class="shift-grid">
+        {% for shift in shifts %}
+          <article class="card shift-card" data-shift-id="{{ shift.id }}">
+            <div class="shift-card-head">
+              <div>
+                <p class="eyebrow">{{ shift.event.title }} · {{ shift.zone.name }}</p>
+                <h3><a href="{% url 'core:shift_detail' shift.id %}">{{ shift.title }}</a></h3>
+              </div>
+              <span class="badge">{{ shift.get_status_display }}</span>
+            </div>
+            <p class="muted">
+              {{ shift.starts_at|date:"d M Y H:i" }} – {{ shift.ends_at|date:"H:i" }}
+            </p>
+            <dl class="metrics">
+              <div>
+                <dt>Capacity</dt>
+                <dd>{{ shift.capacity }}</dd>
+              </div>
+              <div>
+                <dt>Approved</dt>
+                <dd data-live-field="approved">{{ shift.approved_count }}</dd>
+              </div>
+              <div>
+                <dt>Pending</dt>
+                <dd data-live-field="pending">{{ shift.pending_count }}</dd>
+              </div>
+              <div>
+                <dt>Vacancies</dt>
+                <dd data-live-field="vacancies" class="vacancy">{{ shift.vacancies }}</dd>
+              </div>
+            </dl>
+            <div class="shift-actions">
+              <a href="{% url 'core:shift_detail' shift.id %}" class="button-link secondary">View details</a>
+              <a href="{% url 'core:shift_edit' organisation.slug shift.pk %}" class="button-link secondary">Edit</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No shifts yet. Create a shift to get started.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Pending Registrations ({{ pending_signups|length }})</h2>
+    {% if pending_signups %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Volunteer</th>
+              <th>Shift</th>
+              <th>Event</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for signup in pending_signups %}
+              <tr>
+                <td>{{ signup.volunteer.username }}</td>
+                <td><a href="{% url 'core:shift_detail' signup.shift.id %}">{{ signup.shift.title }}</a></td>
+                <td>{{ signup.shift.event.title }}</td>
+                <td class="actions-cell">
+                  <form method="post" action="{% url 'core:approve_signup' signup.id %}" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit">Approve</button>
+                  </form>
+                  <form method="post" action="{% url 'core:reject_signup' signup.id %}" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <input type="text" name="reason" placeholder="Reason" aria-label="Rejection reason">
+                    <button type="submit" class="danger">Reject</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty-state">No pending signup requests.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Announcements ({{ announcements|length }})</h2>
+    {% if announcements %}
+      <div class="announcement-list">
+        {% for announcement in announcements %}
+          <article class="card">
+            <h3>{{ announcement.title }}</h3>
+            <p class="muted">{{ announcement.body|truncatewords:30 }}</p>
+            <small class="muted">{{ announcement.created_at|date:"d M Y H:i" }}</small>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No announcements yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

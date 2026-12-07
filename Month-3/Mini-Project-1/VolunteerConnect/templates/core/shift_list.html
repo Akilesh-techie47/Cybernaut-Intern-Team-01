@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Shifts · VolunteerConnect{% endblock %}
+{% block content %}
+  <section class="page-head">
+    <div>
+      <h1>Published shifts</h1>
+      <p class="muted">Only approved signups take a seat. Pending requests wait for a coordinator.</p>
+    </div>
+    {% if user.profile.is_coordinator or user.is_superuser %}
+      <a class="button-link" href="{% url 'core:dashboard' %}">Coordinator dashboard</a>
+    {% endif %}
+  </section>
+
+  <form method="get" class="filter-bar" aria-label="Filter shifts">
+    <label>
+      Search
+      <input type="search" name="q" value="{{ filters.q }}" placeholder="Title, event or zone">
+    </label>
+    <label>
+      Zone
+      <select name="zone">
+        <option value="">All zones</option>
+        {% for zone in zones %}
+          <option value="{{ zone.id }}" {% if filters.zone == zone.id|stringformat:"s" %}selected{% endif %}>{{ zone.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Vacancy
+      <select name="has_vacancy">
+        <option value="">Any</option>
+        <option value="1" {% if filters.has_vacancy == "1" %}selected{% endif %}>Has vacancy</option>
+        <option value="0" {% if filters.has_vacancy == "0" %}selected{% endif %}>Full</option>
+      </select>
+    </label>
+    <button type="submit">Apply filters</button>
+    <a class="button-link secondary" href="{% url 'core:shifts' %}">Reset</a>
+  </form>
+
+  {% if shifts %}
+    <div class="shift-grid">
+      {% for shift in shifts %}
+        <article class="card shift-card" data-shift-id="{{ shift.id }}">
+          <header class="shift-card-head">
+            <div>
+              <p class="eyebrow">{{ shift.event.title }} · {{ shift.zone.name }}</p>
+              <h2><a href="{% url 'core:shift_detail' shift.id %}">{{ shift.title }}</a></h2>
+            </div>
+            <span class="badge">{{ shift.get_status_display }}</span>
+          </header>
+          <p class="muted">
+            {{ shift.starts_at|date:"D d M Y, H:i" }} – {{ shift.ends_at|date:"H:i" }}
+          </p>
+          <dl class="metrics">
+            <div>
+              <dt>Capacity</dt>
+              <dd>{{ shift.capacity }}</dd>
+            </div>
+            <div>
+              <dt>Approved</dt>
+              <dd data-live-field="approved">{{ shift.approved_count }}</dd>
+            </div>
+            <div>
+              <dt>Pending</dt>
+              <dd data-live-field="pending">{{ shift.pending_count }}</dd>
+            </div>
+            <div>
+              <dt>Vacancies</dt>
+              <dd data-live-field="vacancies" class="vacancy">{{ shift.vacancies }}</dd>
+            </div>
+          </dl>
+
+          <div class="shift-actions">
+            {% if shift.my_signup %}
+              <p class="muted">
+                Your request:
+                <strong>{{ shift.my_signup.get_status_display }}</strong>
+              </p>
+              {% if shift.my_signup.status != "withdrawn" and shift.my_signup.status != "rejected" %}
+                <form method="post" action="{% url 'core:withdraw_signup' shift.my_signup.id %}" class="inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <button type="submit" class="secondary">Withdraw</button>
+                </form>
+              {% endif %}
+            {% elif user.is_authenticated and user.profile.role == "volunteer" %}
+              <form method="post" action="{% url 'core:signup_shift' shift.id %}" class="inline-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <input type="hidden" name="request_token" value="{{ shift.signup_token }}">
+                <button type="submit">Request a place</button>
+              </form>
+            {% elif user.is_authenticated %}
+              <a class="button-link secondary" href="{% url 'core:shift_detail' shift.id %}">Manage shift</a>
+            {% else %}
+              <a class="button-link secondary" href="{% url 'core:shift_detail' shift.id %}">View details</a>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="card empty-state">
+      <h2>No shifts match</h2>
+      <p>Try clearing the search or filters. New published shifts will appear here.</p>
+      <a class="button-link" href="{% url 'core:shifts' %}">Show all shifts</a>
+    </section>
+  {% endif %}
+{% endblock %}

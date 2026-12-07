@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Create Event · {{ organisation.name }}{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:org_dashboard' organisation.slug %}">← {{ organisation.name }} Dashboard</a></p>
+
+  <section class="page-head">
+    <div>
+      <h1>Create Event</h1>
+      <p class="muted">Add a new event to {{ organisation.name }}</p>
+    </div>
+  </section>
+
+  <form method="post" action="{% url 'core:org_event_create' organisation.slug %}" class="card narrow stack">
+    {% csrf_token %}
+
+    <label for="id_title">
+      Event title
+      <input type="text" name="title" id="id_title" value="{{ form_data.title|default:'' }}" required>
+    </label>
+
+    <label for="id_description">
+      Description
+      <textarea name="description" id="id_description" rows="3" placeholder="Optional description">{{ form_data.description|default:'' }}</textarea>
+    </label>
+
+    <label for="id_zone">
+      Zone
+      <select name="zone_id" id="id_zone" required>
+        <option value="">Select a zone</option>
+        {% for zone in zones %}
+          <option value="{{ zone.pk }}" {% if form_data.zone_id == zone.pk|stringformat:"s" %}selected{% endif %}>
+            {{ zone.name }}{% if zone.description %} – {{ zone.description }}{% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label for="id_starts_at">
+      Starts at
+      <input type="datetime-local" name="starts_at" id="id_starts_at" value="{{ form_data.starts_at|default:'' }}" required>
+    </label>
+
+    <label for="id_ends_at">
+      Ends at
+      <input type="datetime-local" name="ends_at" id="id_ends_at" value="{{ form_data.ends_at|default:'' }}" required>
+    </label>
+
+    <label for="id_status">
+      Status
+      <select name="status" id="id_status">
+        <option value="published" {% if form_data.status == "published" or not form_data.status %}selected{% endif %}>Published</option>
+        <option value="draft" {% if form_data.status == "draft" %}selected{% endif %}>Draft</option>
+      </select>
+    </label>
+
+    <label class="checkbox-label" for="id_is_public">
+      <input type="checkbox" name="is_public" id="id_is_public" {% if form_data.is_public %}checked{% endif %}>
+      <span>Public event (discoverable by visitors; uncheck for private organisation-only event)</span>
+    </label>
+
+    <div class="shift-actions" style="border-top: 0; padding-top: 0;">
+      <button type="submit">Create Event</button>
+      <a href="{% url 'core:org_dashboard' organisation.slug %}" class="button-link secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not found · VolunteerConnect{% endblock %}
+{% block content %}
+  <section class="card narrow">
+    <h1>Page not found</h1>
+    <p>The page or record you requested does not exist.</p>
+    <p><a href="{% url 'core:home' %}">Return home</a></p>
+  </section>
+{% endblock %}

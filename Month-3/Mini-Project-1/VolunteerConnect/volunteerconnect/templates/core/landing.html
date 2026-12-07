@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}VolunteerConnect – Join the Movement{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">Live Shift Planner</p>
+    <h1>VolunteerConnect</h1>
+    <p class="lede">Coordinate and volunteer for community shifts. Find public events, request a shift, and track live vacancies—all in one place.</p>
+    <div class="shift-actions" style="border-top: 0; padding-top: 0.75rem; margin-top: 0.5rem;">
+      <a href="{% url 'core:shifts' %}" class="button-link">Explore shifts</a>
+      <a href="{% url 'core:org_list' %}" class="button-link secondary">Browse organisations</a>
+      <a href="{% url 'login' %}" class="button-link secondary">Log in</a>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top: 1.5rem;">
+    <div class="page-head">
+      <div>
+        <h2>Upcoming public shifts</h2>
+        <p class="muted">Open opportunities across active community organisations.</p>
+      </div>
+      <a href="{% url 'core:shifts' %}" class="button-link secondary">View all shifts</a>
+    </div>
+    <div class="shift-grid">
+      {% for shift in shifts %}
+        <article class="card shift-card" data-shift-id="{{ shift.id }}">
+          <header class="shift-card-head">
+            <div>
+              <p class="eyebrow">{{ shift.event.organization.name }} · {{ shift.event.title }} · {{ shift.zone.name }}</p>
+              <h3><a href="{% url 'core:shift_detail' shift.id %}">{{ shift.title }}</a></h3>
+            </div>
+            <span class="badge">{{ shift.get_status_display }}</span>
+          </header>
+          <p class="muted">
+            {{ shift.starts_at|date:"D d M Y, H:i" }} – {{ shift.ends_at|date:"H:i" }}
+          </p>
+          <dl class="metrics">
+            <div>
+              <dt>Capacity</dt>
+              <dd>{{ shift.capacity }}</dd>
+            </div>
+            <div>
+              <dt>Approved</dt>
+              <dd data-live-field="approved">{{ shift.approved_count }}</dd>
+            </div>
+            <div>
+              <dt>Pending</dt>
+              <dd data-live-field="pending">{{ shift.pending_count }}</dd>
+            </div>
+            <div>
+              <dt>Vacancies</dt>
+              <dd data-live-field="vacancies" class="vacancy">{{ shift.vacancies }}</dd>
+            </div>
+          </dl>
+          <div class="shift-actions">
+            <a class="button-link secondary" href="{% url 'core:shift_detail' shift.id %}">View shift</a>
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty-state">
+          <h3>No published shifts at this time</h3>
+          <p>Check back later or browse organisations directly.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card" style="margin-top: 1.5rem;">
+    <div class="page-head">
+      <div>
+        <h2>Find an organisation</h2>
+        <p class="muted">Browse active community organisations running volunteer shifts.</p>
+      </div>
+      <a href="{% url 'core:org_list' %}" class="button-link secondary">All organisations</a>
+    </div>
+    {% if organisations %}
+      <div class="shift-grid">
+        {% for org in organisations %}
+          <article class="card shift-card">
+            <div class="shift-card-head">
+              <div>
+                <h3><a href="{% url 'core:org_detail' org.slug %}">{{ org.name }}</a></h3>
+                <p class="muted">{{ org.description|default:"Community volunteer organisation."|truncatewords:20 }}</p>
+              </div>
+            </div>
+            <div class="shift-actions">
+              <a href="{% url 'core:org_detail' org.slug %}" class="button-link secondary">View public events</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No active organisations registered yet.</p>
+    {% endif %}
+  </section>
+
+  <section style="margin-top: 1.5rem;">
+    <h2>How it works</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>For Volunteers</h3>
+        <ul>
+          <li>Browse public organisations, events and shifts</li>
+          <li>Request a place with idempotent duplicate protection</li>
+          <li>Coordinators review and approve requests</li>
+          <li>Track your signups and live vacancies</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>For Organisers</h3>
+        <ul>
+          <li>Create organisations, zones, events and shifts</li>
+          <li>Approve or reject volunteer requests safely</li>
+          <li>Adjust capacity with full audit history</li>
+          <li>Post announcements and record attendance</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+{% endblock %}

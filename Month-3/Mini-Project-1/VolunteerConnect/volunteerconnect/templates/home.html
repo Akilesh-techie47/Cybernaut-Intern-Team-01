@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Home · VolunteerConnect{% endblock %}
+{% block content %}
+  <section class="hero">
+    <h1>Live shift planner</h1>
+    <p class="lede">
+      Browse community shifts, request a place, and let coordinators keep capacity and
+      approvals in sync.
+    </p>
+    {% if user.profile %}
+      <p class="muted">Signed in as {{ user.username }} ({{ user.profile.get_role_display }}).</p>
+    {% endif %}
+    <p class="placeholder-note">
+      Phase 0–1 skeleton: the shift list, coordinator dashboard and live polling arrive in
+      the next phases.
+    </p>
+  </section>
+{% endblock %}

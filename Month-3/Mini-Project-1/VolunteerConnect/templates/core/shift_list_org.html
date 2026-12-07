@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Shifts · {{ organisation.name }}{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:org_dashboard' organisation.slug %}">← {{ organisation.name }} Dashboard</a></p>
+
+  <section class="page-head">
+    <div>
+      <h1>Shifts · {{ organisation.name }} ({{ shifts|length }})</h1>
+      <p class="muted">Shift management for {{ organisation.name }}</p>
+    </div>
+    <a href="{% url 'core:shift_create' organisation.slug %}" class="button-link">Create Shift</a>
+  </section>
+
+  {% if zones %}
+    <form method="get" class="filter-bar" aria-label="Filter organisation shifts">
+      <label>
+        Zone
+        <select name="zone" onchange="this.form.submit()">
+          <option value="">All zones</option>
+          {% for z in zones %}
+            <option value="{{ z.pk }}" {% if selected_zone == z.pk|stringformat:"s" %}selected{% endif %}>{{ z.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Status
+        <select name="status" onchange="this.form.submit()">
+          <option value="">All statuses</option>
+          <option value="published" {% if selected_status == "published" %}selected{% endif %}>Published</option>
+          <option value="draft" {% if selected_status == "draft" %}selected{% endif %}>Draft</option>
+          <option value="cancelled" {% if selected_status == "cancelled" %}selected{% endif %}>Cancelled</option>
+        </select>
+      </label>
+      <a href="{% url 'core:shift_list_org' organisation.slug %}" class="button-link secondary">Reset</a>
+    </form>
+  {% endif %}
+
+  {% if shifts %}
+    <div class="shift-grid">
+      {% for shift in shifts %}
+        <article class="card shift-card" data-shift-id="{{ shift.id }}">
+          <div class="shift-card-head">
+            <div>
+              <p class="eyebrow">{{ shift.event.title }} · {{ shift.zone.name }}</p>
+              <h2><a href="{% url 'core:shift_detail' shift.id %}">{{ shift.title }}</a></h2>
+            </div>
+            <span class="badge">{{ shift.get_status_display }}</span>
+          </div>
+          <p class="muted">{{ shift.starts_at|date:"D d M Y, H:i" }} – {{ shift.ends_at|date:"H:i" }}</p>
+          <dl class="metrics">
+            <div>
+              <dt>Capacity</dt>
+              <dd>{{ shift.capacity }}</dd>
+            </div>
+            <div>
+              <dt>Approved</dt>
+              <dd data-live-field="approved">{{ shift.approved_count }}</dd>
+            </div>
+            <div>
+              <dt>Pending</dt>
+              <dd data-live-field="pending">{{ shift.pending_count }}</dd>
+            </div>
+            <div>
+              <dt>Vacancies</dt>
+              <dd data-live-field="vacancies" class="vacancy">{{ shift.vacancies }}</dd>
+            </div>
+          </dl>
+          <div class="shift-actions">
+            <a href="{% url 'core:shift_detail' shift.id %}" class="button-link secondary">View Details</a>
+            <a href="{% url 'core:shift_edit' organisation.slug shift.pk %}" class="button-link secondary">Edit Shift</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="card empty-state">
+      <h2>No shifts</h2>
+      <p>Create a shift to get started.</p>
+      <a href="{% url 'core:shift_create' organisation.slug %}" class="button-link">Create Shift</a>
+    </section>
+  {% endif %}
+{% endblock %}

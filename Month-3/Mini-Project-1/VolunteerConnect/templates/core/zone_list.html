@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Zones · {{ organisation.name }}{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:org_dashboard' organisation.slug %}">← {{ organisation.name }} Dashboard</a></p>
+
+  <section class="page-head">
+    <div>
+      <h1>Zones · {{ organisation.name }}</h1>
+      <p class="muted">Organisational zones for shift management</p>
+    </div>
+    <a href="{% url 'core:zone_create' organisation.slug %}" class="button-link">Create Zone</a>
+  </section>
+
+  {% if zones %}
+    <div class="shift-grid">
+      {% for zone in zones %}
+        <article class="card shift-card">
+          <div class="shift-card-head">
+            <div>
+              <h2>{{ zone.name }}</h2>
+              <p class="muted">{{ zone.description|default:"No description provided." }}</p>
+            </div>
+            <span class="badge">{% if zone.is_active %}Active{% else %}Inactive{% endif %}</span>
+          </div>
+          <p class="muted">{{ zone.event_count }} event(s) · {{ zone.shift_count }} shift(s)</p>
+          <div class="shift-actions">
+            <a href="{% url 'core:zone_delete' organisation.slug zone.pk %}" class="button-link secondary">Delete</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="card empty-state">
+      <h2>No zones</h2>
+      <p>Create your first zone to organise shifts.</p>
+      <a href="{% url 'core:zone_create' organisation.slug %}" class="button-link">Create Zone</a>
+    </section>
+  {% endif %}
+{% endblock %}

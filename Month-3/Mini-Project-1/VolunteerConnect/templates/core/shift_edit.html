@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Edit Shift · {{ organisation.name }}{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:shift_list_org' organisation.slug %}">← Shifts</a></p>
+
+  <section class="page-head">
+    <div>
+      <h1>Edit Shift</h1>
+      <p class="muted">Modify shift details for {{ organisation.name }}</p>
+    </div>
+  </section>
+
+  <form method="post" action="{% url 'core:shift_edit' organisation.slug shift.pk %}" class="card narrow stack">
+    {% csrf_token %}
+
+    <label for="id_title">
+      Shift title
+      <input type="text" name="title" id="id_title" value="{{ shift.title }}" required>
+    </label>
+
+    <label for="id_event">
+      Event
+      <select name="event_id" id="id_event">
+        {% for event in events %}
+          <option value="{{ event.pk }}" {% if event.pk == shift.event.pk %}selected{% endif %}>{{ event.title }} (Zone: {{ event.zone.name }})</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label for="id_zone">
+      Zone
+      <select name="zone_id" id="id_zone">
+        {% for zone in zones %}
+          <option value="{{ zone.pk }}" {% if zone.pk == shift.zone.pk %}selected{% endif %}>{{ zone.name }}{% if zone.description %} – {{ zone.description }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label for="id_starts_at">
+      Starts at
+      <input type="datetime-local" name="starts_at" id="id_starts_at" value="{{ shift.starts_at|date:'Y-m-d\\TH:i' }}">
+    </label>
+
+    <label for="id_ends_at">
+      Ends at
+      <input type="datetime-local" name="ends_at" id="id_ends_at" value="{{ shift.ends_at|date:'Y-m-d\\TH:i' }}">
+    </label>
+
+    <label for="id_capacity">
+      Capacity
+      <input type="number" name="capacity" id="id_capacity" min="0" value="{{ shift.capacity }}">
+    </label>
+
+    <label for="id_status">
+      Status
+      <select name="status" id="id_status">
+        <option value="published" {% if shift.status == "published" %}selected{% endif %}>Published</option>
+        <option value="draft" {% if shift.status == "draft" %}selected{% endif %}>Draft</option>
+        <option value="cancelled" {% if shift.status == "cancelled" %}selected{% endif %}>Cancelled</option>
+        <option value="completed" {% if shift.status == "completed" %}selected{% endif %}>Completed</option>
+      </select>
+    </label>
+
+    <div class="shift-actions" style="border-top: 0; padding-top: 0;">
+      <button type="submit">Update Shift</button>
+      <a href="{% url 'core:shift_list_org' organisation.slug %}" class="button-link secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

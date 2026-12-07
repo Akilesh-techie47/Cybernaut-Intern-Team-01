@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Audit log · VolunteerConnect{% endblock %}
+{% block content %}
+  <section class="page-head">
+    <div>
+      <h1>Audit log</h1>
+      <p class="muted">Accepted and rejected state changes, newest first.</p>
+    </div>
+  </section>
+
+  {% if audit_rows %}
+    <div class="table-wrap card">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Target</th>
+            <th>Old state</th>
+            <th>New state</th>
+            <th>Result</th>
+            <th>Reason</th>
+            <th>Request</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in audit_rows %}
+            <tr>
+              <td class="nowrap">{{ row.created_at|date:"d M Y H:i:s" }}</td>
+              <td>{% if row.actor %}{{ row.actor.username }}{% else %}system{% endif %}</td>
+              <td>{{ row.action }}</td>
+              <td>{{ row.target_type }}:{{ row.target_id }}</td>
+              <td><pre class="state-json">{{ row.old_state|pretty_json }}</pre></td>
+              <td><pre class="state-json">{{ row.new_state|pretty_json }}</pre></td>
+              <td><span class="badge result-{{ row.result }}">{{ row.get_result_display }}</span></td>
+              <td>{{ row.reason|default:"—" }}</td>
+              <td class="nowrap">{{ row.request_id|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <section class="card empty-state">
+      <h2>No audit rows yet</h2>
+      <p>Accepted and rejected actions will be recorded here.</p>
+    </section>
+  {% endif %}
+{% endblock %}

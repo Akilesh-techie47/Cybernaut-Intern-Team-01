@@ -1,0 +1,1040 @@
+# **VolunteerConnect – Complete Product Architecture & Development Blueprint**
+
+
+
+Product direction confirmed
+
+Zero mandatory expenditure
+
+
+
+We are designing VolunteerConnect as a **public, multi-organisation volunteer coordination platform**, not a website belonging to just one NGO or college.
+
+Your decisions establish two important product requirements:
+
+- **Audience: Everyone.** Individuals, volunteers, NGOs, colleges, community groups, event organisers and other organisations.
+- **Access: Both.** Public discovery of volunteering opportunities and private organisation workspaces.
+
+This changes the architecture considerably. We need to build a platform that supports multiple independent organisations, rather than a single organisation's volunteer management system.
+
+My recommendation is to develop it as a modular, multi-tenant Django application, with a shared public discovery system and isolated organisation workspaces.
+
+The assigned title remains unchanged:
+
+[VolunteerVibe - Connect with Local Volunteer Opportunities](https://images.openai.com/static-rsc-4/K-vb4xZZWkhyXfsIb1TuusCzZXcwC8yx2mZZznpC81pSOVG1I_F71MH-PMrd_-yjAUm9e6xc29YvYPR251KSaZCLoSOGIneF2we0cBaDdZvef05rrmZwR6b4yQOPRi_yJ0dSkaJE48C3Lqh8mlKqYs3TfkUC3utQV6-0qo-AJbc?purpose=inline)
+
+[volunteervibe.com](https://volunteervibe.com/?utm_source=chatgpt.com)
+
+# **VolunteerConnect**
+
+**Live Shift Planner**
+
+*One platform. Every community. More opportunities to make a difference.*
+
+Public discovery
+
+Multi-organisation
+
+Private workspaces
+
+Zero-cost deployment target
+
+# **1. Product vision and operating model**
+
+VolunteerConnect will have two interconnected environments.
+
+Environment A
+
+**Public VolunteerConnect**
+
+[Komeet Platform](https://images.openai.com/static-rsc-4/NzjtNs4CNNg_Dg4eHP0ZnF3lnRORUw4qfe6avEE6YR3UcZY_lGypYQBYV2g-gsR2BtZLtqcb31ih8P12H4lYyOUGrmgz_OXSjpagWmvHWXAT9WNvPisinWZqMZ37cHL5yn7wDCFwT_xON2BoU1fcGemjtcIwrN0_TcbgzRSFu_g?purpose=inline)
+
+[komeet.cc](https://www.komeet.cc/komeet-platform?utm_source=chatgpt.com)
+
+Accessible to everyone, including visitors who haven't registered.
+
+- Discover volunteering opportunities.
+- Browse organisations and public events.
+- Search by location, date and category.
+- Read event requirements.
+- Register and create a volunteer account.
+- Apply for available shifts.
+
+Environment B
+
+**Private Organisation Workspace**
+
+[Centre de contrôle temps réel pour associations | Bénévol'Ops](https://images.openai.com/static-rsc-4/DWHoyJ1Y-o3b9ZD-VHXs2L71l7XMoUJ0GZHTsBeiJH1g62PMsfYVCM_yCXXYnteN48YyDCoTxDPoRUvziRQ41UFa9F_bGULmHhdhkxrxJhHckiMyOXf1wm-FzBUsm6cPs7od0K8W90ynEH1fLCRr3XBUclL8ludU6f1txg7BWR4?purpose=inline)
+
+[benevolops.com](https://benevolops.com/fonctionnalites/centre-de-controle?utm_source=chatgpt.com)
+
+Available to authorised members of each organisation.
+
+- Manage volunteers.
+- Create and manage events.
+- Schedule shifts and capacity.
+- Approve or reject registrations where applicable.
+- Record attendance.
+- Publish announcements.
+- Review reports and audit history.
+
+The environments share the same underlying platform and database, but private organisation information must never leak into public pages or another organisation's workspace.
+
+## **Example real-world usage**
+
+Imagine these organisations joining the platform:
+
+- A college organising a blood donation awareness campaign.
+- An NGO organising a tree plantation programme.
+- A community group organising a neighbourhood cleanup.
+- An individual discovering and joining a local event.
+
+Each organisation gets its own workspace, while its published opportunities can appear in the public directory.
+
+A volunteer can participate in multiple organisations without creating a separate account for each one.
+
+# **2. Complete system architecture**
+
+## **VolunteerConnect system architecture**
+
+**All users**
+
+Visitors · Volunteers · Organisers · Administrators
+
+**Responsive web interface**
+
+Django Templates · Bootstrap · JavaScript · Accessible UI
+
+## **Django application**
+
+Authentication
+
+Organisation management
+
+Public discovery
+
+Events and shifts
+
+Volunteer management
+
+Signups and approvals
+
+Attendance
+
+Notifications
+
+Audit and reporting
+
+Administration
+
+**Business and security layer**
+
+Permissions · Validation · Transactions · Conflict detection · Audit logging
+
+**PostgreSQL**
+
+Persistent data · Constraints · Relationships · Transactions
+
+#### **External infrastructure**
+
+**GitHub**
+
+Source code and version control
+
+**Render**
+
+Application hosting
+
+**Neon**
+
+PostgreSQL hosting
+
+**Browser**
+
+Client-side interface
+
+### **Architecture decision: modular monolith**
+
+We will not begin with microservices.
+
+A modular Django application is easier to develop, test, deploy and maintain with your zero-cost constraint. It also avoids the operational complexity of several independently hosted services.
+
+We can separate modules internally and introduce separate services only if real usage eventually justifies them.
+
+# **3. User types, roles and permissions**
+
+A platform for everyone needs more than four fixed account types.
+
+A single person might be a volunteer in one organisation, a coordinator in another, and an organiser of their own community group.
+
+Therefore, **roles must belong to organisation memberships, not permanently to user accounts.**
+
+## **Account and role structure**
+
+| Role                   | Access                                     |
+| ---------------------- | ------------------------------------------ |
+| Visitor                | Browse public events and organisations     |
+| Registered volunteer   | Join events, manage signups and profile    |
+| Organisation owner     | Control their organisation and membership  |
+| Organisation admin     | Manage organisation operations             |
+| Event organiser        | Create and manage assigned events          |
+| Zone lead              | Manage assigned zones and shifts           |
+| Platform administrator | Manage platform-wide operations and safety |
+
+An account can have several organisation memberships and different roles in each.
+
+### **Permission matrix**
+
+| Action                    | Volunteer | Zone lead | Organiser | Org admin |
+| ------------------------- | --------- | --------- | --------- | --------- |
+| Browse public events      | Yes       | Yes       | Yes       | Yes       |
+| Join available shifts     | Yes       | Yes       | Yes       | Yes       |
+| Manage own signup         | Yes       | Yes       | Yes       | Yes       |
+| Create events             | No        | No        | Yes\*     | Yes       |
+| Create shifts             | No        | Yes\*     | Yes       | Yes       |
+| Manage volunteers         | No        | Assigned  | Assigned  | Yes       |
+| Record attendance         | No        | Assigned  | Assigned  | Yes       |
+| View organisation reports | Own       | Assigned  | Assigned  | Yes       |
+| Manage memberships        | No        | No        | No        | Yes       |
+
+*Only where explicitly granted permission.*
+
+Platform administrators should not automatically become owners of every organisation. Platform-level moderation and organisation-level administration must remain separate.
+
+# **4. Complete database design**
+
+This is one of the most important decisions in the project.
+
+We will expand the original SRS entities to support a genuinely multi-organisation platform, while retaining all seven suggested entities: Event, Shift, Volunteer, Signup, Zone, Attendance and Announcement.
+
+## **Proposed database entities**
+
+| Entity       | Important fields                                                | Purpose                   |
+| ------------ | --------------------------------------------------------------- | ------------------------- |
+| User         | id, email, password, is_active                                  | Account identity          |
+| Volunteer    | user_id, display_name, availability                             | Volunteer profile         |
+| Organization | id, name, slug, description, status                             | Independent organisations |
+| Membership   | organization_id, user_id, role, status                          | Organisation access       |
+| Invitation   | organization_id, email, token_hash, expiry                      | Invite members            |
+| Event        | organization_id, title, description, dates, visibility, status  | Public/private events     |
+| Zone         | organization_id, name, lead                                     | Event areas               |
+| Shift        | event_id, zone_id, start, end, capacity                         | Work schedules            |
+| Signup       | volunteer_id, shift_id, status, timestamps                      | Shift applications        |
+| Attendance   | signup_id, check_in, check_out, marked_by                       | Participation tracking    |
+| Announcement | organization_id, event_id, message, visibility                  | Communication             |
+| Notification | user_id, type, message, read_at                                 | In-app notifications      |
+| AuditLog     | actor_id, organization_id, action, old_state, new_state, result | Accountability            |
+| Report       | organization_id, generated_by, type                             | Optional report metadata  |
+
+Additional security tables will include login attempts and account recovery records where appropriate.
+
+## **Entity relationship diagram**
+
+## **Multi-tenant data model**
+
+**USER**
+
+One account per person
+
+**MEMBERSHIP**
+
+Connects users to organisations and roles
+
+**ORGANIZATION**
+
+Independent tenant and workspace
+
+**EVENT**
+
+**ZONE**
+
+**SHIFT**
+
+Belongs to an event and optionally a zone
+
+**SIGNUP**
+
+Connects volunteer and shift
+
+**ATTENDANCE**
+
+**Supporting relationships**
+
+- Organisation → Announcements
+- Organisation → Audit logs
+- User → Notifications
+- User → Volunteer profile
+- User → Multiple memberships
+
+### **Multi-tenancy security rule**
+
+Every organisation-owned record must be scoped to its organisation.
+
+For example:
+
+```
+Event.objects.filter(    organization__memberships__user=request.user,    organization__memberships__status="active")
+```
+
+This is only illustrative. Production queries will use dedicated permission-aware querysets and avoid duplicate results from multiple joins.
+
+We must never trust an organisation ID supplied by the browser. The server must verify the current user's active membership and permission for every protected operation.
+
+# **5. The most important workflows**
+
+These are the workflows that will determine whether VolunteerConnect is actually useful.
+
+## **Workflow A – Public volunteer registration**
+
+1. Visitor opens VolunteerConnect.
+2. Browses public organisations and opportunities.
+3. Opens an event and views its description, eligibility and shifts.
+4. Creates an account or signs in.
+5. Chooses an available shift.
+6. Server checks capacity, overlapping assignments and eligibility.
+7. Signup is accepted or safely rejected.
+8. Volunteer receives an in-app notification.
+
+## **Workflow B – Organisation onboarding**
+
+1. Person creates an account.
+2. Chooses to create an organisation.
+3. Enters organisation name, description and contact information.
+4. Becomes its initial owner.
+5. Creates a workspace and invites other members.
+6. Publishes its first event.
+7. Manages registrations and schedules.
+
+For the public launch, we should include basic organisation moderation, reporting and suspension procedures. Otherwise, anyone could create an organisation and publish misleading opportunities.
+
+## **Workflow C – Shift change**
+
+When an organiser changes a shift:
+
+1. Validate the new time and capacity.
+2. Check all affected confirmed registrations.
+3. Prevent invalid overlaps or capacity reductions.
+4. Require an explicit resolution when existing registrations are affected.
+5. Commit the change in a database transaction.
+6. Write an audit entry.
+7. Create notifications for affected volunteers.
+8. Publish a new schedule version for dashboard refresh.
+
+Never silently cancel volunteers just because an organiser changed the shift.
+
+# **6. Concurrency and real-time engineering**
+
+This is the feature that deserves special engineering attention because it is central to your assigned SRS.
+
+## **Last-seat protection**
+
+Consider a shift with capacity 10 and 9 confirmed volunteers.
+
+Two volunteers try to register simultaneously.
+
+A simple implementation like this is unsafe:
+
+```
+if shift.signups.count() < shift.capacity:    Signup.objects.create(...)
+```
+
+Both requests could see nine registrations and accept the final slot.
+
+Instead, we will use PostgreSQL transactions and row locking.
+
+Conceptual implementation:
+
+```
+from django.db import transactionfrom django.db.models import Q@transaction.atomicdef register_for_shift(volunteer_id, shift_id):    volunteer = (        Volunteer.objects        .select_for_update()        .get(id=volunteer_id)    )    shift = (        Shift.objects        .select_for_update()        .get(id=shift_id)    )    # Validate event state and signup eligibility.    # Check existing active signup.    # Check overlapping confirmed assignments.    # Count active registrations.    # Reject if capacity is reached.    # Create signup.    # Create audit log and notification.    ...
+```
+
+This is an architectural illustration, not complete production code. The actual service must implement all checks, use consistent lock ordering, handle withdrawals and approvals, and have database uniqueness constraints as a second layer of defence.
+
+We will also test race conditions with PostgreSQL, not rely exclusively on SQLite tests.
+
+## **Live dashboard updates**
+
+For the first public version, I recommend polling.
+
+**Live update architecture**
+
+Organiser changes shift
+
+Django saves change and increments schedule version
+
+Browser checks for newer version every 10–15 seconds
+
+Dashboard refreshes affected information
+
+The browser must display:
+
+- Last successful update time.
+- Connected or disconnected state.
+- Stale information warning.
+- Retry behaviour.
+- A manual refresh option.
+
+Polling is not instant push delivery. It is a deliberate first-version trade-off that avoids running a separate paid real-time infrastructure service.
+
+Later, WebSockets can be introduced if usage and hosting capabilities justify it.
+
+# **7. Website pages and user experience**
+
+We should design the website as a coherent product rather than a collection of admin forms.
+
+## **Public website**
+
+## **VolunteerConnect public pages**
+
+**Home**
+
+Public
+
+[ConnectServe – Community Volunteer and · Built with Blink](https://images.openai.com/static-rsc-4/k70xYgplyrK7Iy8OayrEIvJJKwRIGWK9KkQPW2YSd3y2BN9rcrAp1XzRhE2STUoaMRJKFjHMZmQzogQVjUNOd8zqaNZMDtCWQGZEOSR5qpJBzEQLCX1TKJ9pRb0jpC_ZrTiQy3ngS163I_n1tGika3awB1_VzIeStAccCLqyJ3w?purpose=inline)
+
+[blink.new](https://blink.new/p/connectserve-community-platform-iux5ndzh?utm_source=chatgpt.com)
+
+Landing page with opportunity search, featured events, categories and organisation discovery.
+
+**Explore opportunities**
+
+[How do I find volunteer experiences?](https://images.openai.com/static-rsc-4/kB3Wv8Kmtz1qRyMIeQqm-pba5bfEnyQ8oiGxEx-d6uaKmzHKyA9XqGapqlNOgWoDnlrZb28IpTCG1Ag7pVuyhM3x8MDU1jAIxZ5y8Y6bB22Ssme98rqjDGgD2G6-bbXxgKKDxB7Uq1nTo_yKCFO5TLz15ZYlDaQJjs_DWSA4uWA?purpose=inline)
+
+[help.besa.org](https://help.besa.org/how-does-the-feed-work?utm_source=chatgpt.com)
+
+Search, filter, sort and discover events.
+
+**Event details**
+
+[Epoch | Social Impact with Epoch](https://images.openai.com/static-rsc-4/MpvmlItwZe4KEe9D-J7IZ6aFpZSqkWX0hYrgAEBfKGHLmtYe4lY3BfMZQ9cNxuQPPLRruB50-w5_otH3LTqIb1rIfTpohQ_QBXkP3hrn8bOarL-30KKlcHBfp1NZM4qjzeWFoptrEsI55UFUO23BJSB4hyzHhLebM2dIXTT4oio?purpose=inline)
+
+[epochapp.com](https://www.epochapp.com/blog/social-impact-with-epoch?utm_source=chatgpt.com)
+
+Full event information, organiser details, available shifts and registration.
+
+**Organisation directory**
+
+[Organizations Directory | Find Mutual Aid and Local Support](https://images.openai.com/static-rsc-4/-tHsueskmxWWD2-BvoPNmgqsWaccHJv9POxxxsOWLaYepU7-otAIbu6fVvKTG7PpJ0VWbL-GlzE5fWnnapVElxgW05w8lxaWARyr8-e9MC9pJQkLBARRcZOoA-1ZLAyt1iKe8SslZCik4IgwIKP94VVUlUG4WU0SySVMKaRdBSM?purpose=inline)
+
+[findaprotest.info](https://www.findaprotest.info/directory?utm_source=chatgpt.com)
+
+Browse public organisation profiles and their published opportunities.
+
+**Authentication**
+
+[Tabler Guides - In-Depth Tutorials, Tips and Best Practices](https://images.openai.com/static-rsc-4/EsmLksx2mG01JeXKixjg8xUTdWNFDxN5cMclP231PbVE1vIS1iVxkiskF1QViduNU_S0DSxo3MuKn5I0FLeIbk6-xAQDyeR8sEd5HuZmc_kf19FddilWFTemBVuuOGhpKdE0XIdyM0bQx6XDcjl7nUz5wgrupQ4aO6HOP2rcgJ8?purpose=inline)
+
+[tabler.io](https://tabler.io/guides?utm_source=chatgpt.com)
+
+Registration, login, logout and account recovery.
+
+## **Volunteer workspace**
+
+- My dashboard.
+- My upcoming shifts.
+- My past activities.
+- Available opportunities.
+- My attendance and volunteering hours.
+- Notifications.
+- Profile and privacy settings.
+
+## **Organisation workspace**
+
+- Organisation overview.
+- Event management.
+- Shift planner.
+- Volunteer directory.
+- Signup management.
+- Attendance management.
+- Announcements.
+- Analytics and reports.
+- Team and role management.
+- Organisation settings.
+- Audit history.
+
+## **Platform administration**
+
+- Organisation moderation.
+- Public content reports.
+- User management.
+- Account suspension.
+- Platform health.
+- Security audit review.
+
+### **Design standards**
+
+Our UI should have:
+
+- A consistent design system.
+- Light and dark themes.
+- Readable typography.
+- Clear page hierarchy.
+- Accessible colours and contrast.
+- Responsive tables that work on mobile.
+- Loading skeletons and meaningful empty states.
+- Clear confirmation dialogs for destructive actions.
+- No unnecessary animations or heavy JavaScript.
+
+For accessibility, our target will be WCAG 2.2 AA, covering perceivability, operability, understandability and robustness. It is a W3C Recommendation, not simply a visual design checklist.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://www.w3.org\&sz=32)
+
+W3C+1
+
+
+
+# **8. Security architecture**
+
+I want security built into every module.
+
+| Threat                           | Protection                                       |
+| -------------------------------- | ------------------------------------------------ |
+| Unauthorised organisation access | Tenant-scoped queries and permission checks      |
+| Account takeover                 | Strong passwords, throttling and secure sessions |
+| CSRF                             | Django CSRF middleware and tokens                |
+| XSS                              | Template autoescaping and safe output            |
+| SQL injection                    | Django ORM and validated queries                 |
+| Duplicate registrations          | Database uniqueness constraints                  |
+| Capacity manipulation            | Transactional server-side checks                 |
+| Session theft                    | Secure, HttpOnly and SameSite cookies            |
+| Sensitive information exposure   | Minimum data collection and access restrictions  |
+| Privilege escalation             | Server-side role and membership verification     |
+| Audit manipulation               | Restricted, append-only audit operations         |
+
+Django's authentication and session facilities should be used rather than building our own authentication protocol. OWASP also recommends secure session cookies, proper session lifecycle management and distinct authentication and authorization checks.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://cheatsheetseries.owasp.org\&sz=32)
+
+OWASP Cheat Sheet Series+3
+
+
+
+### **Organisation isolation tests**
+
+We must explicitly test scenarios such as:
+
+- Organisation A cannot read Organisation B's private volunteers.
+- Organisation A cannot edit Organisation B's events by changing an ID in a URL.
+- A zone lead cannot manage an unassigned zone.
+- A volunteer cannot modify another volunteer's signup.
+- Removing a membership immediately removes workspace access.
+- A suspended organisation cannot publish new events.
+
+These are release-blocking security tests.
+
+# **9. Privacy and responsible platform operation**
+
+Because this is intended for everyone, including potentially young volunteers, privacy matters.
+
+Our initial data policy should be:
+
+**Collect only:**
+
+- Name or display name.
+- Email address.
+- Account credentials handled by Django.
+- Optional profile information.
+- Availability and signup records.
+- Attendance records when necessary.
+
+**Do not collect:**
+
+- Aadhaar numbers.
+- Financial information.
+- Health records.
+- Unnecessary home addresses.
+- Government identity documents.
+
+Additional safeguards:
+
+- Public profiles are opt-in.
+- Volunteers' email addresses are not publicly displayed.
+- Attendance information is private to authorised personnel.
+- Users can request account deletion.
+- Organisation owners cannot automatically access all private account information.
+- Retention rules are documented.
+- Public event reports and organisation moderation are supported.
+
+We will also create a privacy policy, terms of service, community guidelines and a contact/reporting procedure before public launch.
+
+# **10. Zero-cost infrastructure and deployment**
+
+Here is the infrastructure I would actually use.
+
+| Layer            | Technology                    | Deployment role                      |
+| ---------------- | ----------------------------- | ------------------------------------ |
+| Application      | Django 5.2 LTS                | Backend and server-rendered frontend |
+| UI               | Bootstrap 5 + custom CSS      | Responsive interface                 |
+| Database         | PostgreSQL                    | Persistent records                   |
+| Hosting          | Render free web service       | Public application                   |
+| Database hosting | Neon free plan                | Hosted PostgreSQL                    |
+| Repository       | GitHub                        | Source code                          |
+| Static assets    | WhiteNoise                    | Serve application static files       |
+| Tests            | Pytest + Playwright           | Automated verification               |
+| Accessibility    | axe-core                      | Automated accessibility checks       |
+| Security checks  | Django checks + OWASP testing | Security verification                |
+
+Why Django 5.2 LTS? It is a supported long-term-support series, with extended support listed through April 2028. We will pin the latest security patch rather than blindly installing an unpinned framework version.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://www.djangoproject.com\&sz=32)
+
+Django+1
+
+
+
+## **Deployment topology**
+
+**GitHub – Main repository**
+
+Protected main branch and version tags
+
+**Render – Web service**
+
+Django + Gunicorn + WhiteNoise
+
+**Neon – PostgreSQL**
+
+Persistent application records
+
+### **Free-tier limitations we must accept**
+
+There are important caveats.
+
+- Render free web services sleep after 15 minutes without traffic and can take approximately a minute to restart.
+
+- The filesystem is ephemeral, so uploaded files and SQLite databases cannot be relied on for persistence.
+
+- Render explicitly describes free instances as unsuitable for production applications.
+
+- Render's free PostgreSQL databases expire after 30 days. We will not use one for the permanent application database.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://render.com\&sz=32)
+
+  Render Docs+1
+
+- Neon has a free tier, but its compute, storage and network allowances are limited. Its current published free-plan details should be checked before deployment and monitored afterwards.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://neon.com\&sz=32)
+
+  Neon+1
+
+
+
+**Our operating promise:** no paid infrastructure is required for the initial public pilot. We cannot promise uninterrupted availability, unlimited traffic, unlimited storage or free email delivery.
+
+If the free-tier limits are reached, we should pause new registrations or degrade nonessential features safely rather than accidentally incur charges or lose data.
+
+### **What about emails?**
+
+We will initially use in-app notifications.
+
+For email verification, password recovery and organisation invitations, we will design an email delivery adapter. We can integrate a genuinely free provider if its terms and quota fit, but we will not make an unverified or paid email dependency mandatory.
+
+We should not rely on Render's free service for direct SMTP delivery; its documentation blocks common outbound SMTP ports.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://render.com\&sz=32)
+
+Render Docs
+
+
+
+### **What about images and document uploads?**
+
+For the first release:
+
+- Use optimised local static assets.
+- Avoid user-uploaded documents.
+- Use externally hosted organisation logos only after validating and safely displaying them, or use generated initials as a fallback.
+- Add object storage only when a suitable free allowance is verified.
+
+This avoids losing important user files during a hosting restart.
+
+# **11. Development roadmap – complete implementation plan**
+
+We will preserve your original six Cybernaut mentor checkpoints and expand them into a practical product development sequence.
+
+## **Implementation milestones**
+
+1. **M0 – Foundation and requirements**
+
+   Start here
+   - Project constitution.
+   - Requirements document.
+   - Business rules.
+   - Technology decisions.
+   - User personas.
+   - Acceptance criteria.
+   - Initial wireframes.
+2. **M1 – Multi-tenant architecture**
+   - Django project configuration.
+   - Custom user model.
+   - Organisation model.
+   - Membership and invitation model.
+   - Role and permission services.
+   - Database relationship design.
+   - Migrations and seed data.
+3. **M2 – Authentication and onboarding**
+   - Account registration.
+   - Login and logout.
+   - Account recovery architecture.
+   - Organisation creation.
+   - Membership management.
+   - Profile settings.
+   - Security and access tests.
+4. **M3 – Public discovery**
+   - Public landing page.
+   - Organisation directory.
+   - Event discovery.
+   - Search and filters.
+   - Event details.
+   - Public/private visibility.
+   - Mobile-first UI.
+5. **M4 – Event and shift management**
+   - Event CRUD.
+   - Zone management.
+   - Shift creation.
+   - Capacity management.
+   - Signup and withdrawal.
+   - Overlap prevention.
+   - Database constraints.
+6. **M5 – Live coordination**
+   - Polling architecture.
+   - Live vacancies.
+   - Schedule versioning.
+   - Notifications.
+   - Concurrent signup protection.
+   - Audit history.
+   - Stale-state indicators.
+7. **M6 – Attendance and reporting**
+   - Attendance tracking.
+   - Volunteer hours.
+   - Event completion.
+   - Organisation analytics.
+   - CSV exports.
+   - Access-controlled reports.
+8. **M7 – Quality and accessibility**
+   - WCAG testing.
+   - Responsive testing.
+   - Security tests.
+   - Concurrency tests.
+   - Browser compatibility.
+   - Performance optimisation.
+   - Error handling.
+9. **M8 – Deployment and public pilot**
+   - GitHub repository.
+   - Neon database.
+   - Render deployment.
+   - HTTPS configuration.
+   - Environment variables.
+   - Backup and restore.
+   - Public documentation.
+   - Pilot user feedback.
+10. **M9 – Mentor defence and final release**
+    - Two-browser live demonstration.
+    - Hidden concurrency challenge.
+    - Security demonstration.
+    - Test evidence.
+    - Git history.
+    - Final report.
+    - Individual viva.
+
+The original PDF specifically requires two-browser demonstrations, three timestamped updates, audit history, disconnected-state handling, concurrency tests and a reproducible deployment guide. These remain mandatory regardless of our expanded product scope.&#x20;
+
+Mini Project 1 (1).pdf
+
+
+
+# **12. Testing and release acceptance criteria**
+
+We will not call the website complete just because the homepage and dashboard work.
+
+Every important workflow must have evidence.
+
+| Test category          | Required verification                               |
+| ---------------------- | --------------------------------------------------- |
+| Authentication         | Registration, login, logout, account recovery       |
+| Permissions            | Unauthorized users cannot perform protected actions |
+| Organisation isolation | No cross-organisation data access                   |
+| Events                 | Public/private visibility works                     |
+| Signups                | Duplicate signups rejected                          |
+| Capacity               | No shift exceeds its capacity                       |
+| Scheduling             | No overlapping confirmed assignments                |
+| Concurrency            | Simultaneous requests handled safely                |
+| Live updates           | Two browsers display the latest state               |
+| Audit                  | Accepted and rejected actions are traceable         |
+| Accessibility          | Keyboard, screen reader and contrast checks         |
+| Responsive             | Mobile, tablet and desktop                          |
+| Recovery               | Database backup can be restored                     |
+
+### **Our release gates**
+
+**Security**
+
+Release blocker
+
+No critical unresolved security vulnerabilities or organisation data leaks.
+
+**Database integrity**
+
+Release blocker
+
+No duplicate active signups, capacity violations or overlapping confirmed assignments.
+
+**Accessibility**
+
+Release gate
+
+WCAG 2.2 AA target assessed using automated and manual testing.
+
+**Deployment**
+
+Release blocker
+
+Reproducible deployment, persistent database, HTTPS and verified recovery procedure.
+
+# **13. Final repository structure**
+
+This is the structure I want us to work towards:
+
+```
+VolunteerConnect/
+│
+├── manage.py
+├── requirements.txt
+├── .env.example
+├── .gitignore
+│
+├── config/
+│   ├── settings/
+│   │   ├── base.py
+│   │   ├── development.py
+│   │   └── production.py
+│   ├── urls.py
+│   ├── asgi.py
+│   └── wsgi.py
+│
+├── apps/
+│   ├── accounts/
+│   ├── organizations/
+│   ├── memberships/
+│   ├── volunteers/
+│   ├── events/
+│   ├── shifts/
+│   ├── signups/
+│   ├── attendance/
+│   ├── notifications/
+│   ├── announcements/
+│   ├── audit/
+│   └── reports/
+│
+├── templates/
+│   ├── public/
+│   ├── accounts/
+│   ├── volunteer/
+│   ├── organization/
+│   ├── events/
+│   └── errors/
+│
+├── static/
+│   ├── css/
+│   ├── js/
+│   ├── images/
+│   └── icons/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── security/
+│   ├── concurrency/
+│   └── accessibility/
+│
+├── docs/
+│   ├── PROJECT_REQUIREMENTS.md
+│   ├── ARCHITECTURE.md
+│   ├── DATABASE_ERD.md
+│   ├── PERMISSIONS.md
+│   ├── API_DOCUMENTATION.md
+│   ├── SECURITY.md
+│   ├── PRIVACY_POLICY.md
+│   ├── TESTING.md
+│   ├── DEPLOYMENT.md
+│   └── USER_GUIDE.md
+│
+├── README.md
+└── LICENSE
+```
+
+We will use Django's server-rendered pages as the primary frontend, with JavaScript for interactive functionality. We do not need React, a separate Node.js server or a separate API service for the first release. Django REST Framework can be added for genuinely needed external integrations later.
+
+# **14. What happens after the first public release?**
+
+I want us to have a longer-term product roadmap too.
+
+| Version | Product direction                                                  |
+| ------- | ------------------------------------------------------------------ |
+| 1.0     | Public discovery, organisations, shifts and volunteer coordination |
+| 1.1     | Improved notifications and organisation analytics                  |
+| 1.2     | Multilingual interface and additional accessibility improvements   |
+| 1.3     | Better location-based opportunity discovery                        |
+| 1.4     | Volunteer certificates and verified participation records          |
+| 2.0     | Progressive Web App and improved offline experience                |
+| 2.1     | Advanced scheduling and organisation integrations                  |
+
+These are future possibilities, not commitments for the first release.
+
+# **15. Our immediate development action**
+
+Before writing application code, we should create a complete project specification that OpenCode can follow throughout development.
+
+I recommend the following sequence:
+
+1. Create the project directory.
+2. Initialise Git.
+3. Create the Django environment.
+4. Establish the architecture and requirements documents.
+5. Review the data model and permissions.
+6. Get the CP-1 design approved.
+7. Begin implementation only after the foundation is consistent.
+
+## **First OpenCode master prompt**
+
+Use this prompt for the first milestone. It deliberately asks OpenCode to produce the architecture and documentation before implementing the entire application.
+
+**VolunteerConnect – CP-1 Master Prompt**
+
+Ready to use
+
+```
+Act as a principal software architect, Django
+engineer, security engineer and accessibility
+specialist.
+
+PROJECT:
+VolunteerConnect - Live Shift Planner
+
+This is a real public-facing multi-organisation
+volunteer coordination platform.
+
+PRODUCT AUDIENCE:
+Everyone.
+
+ACCESS MODEL:
+Both public opportunity discovery and private
+organisation workspaces.
+
+MANDATORY FRAMEWORK:
+Django.
+
+NON-NEGOTIABLE BUDGET:
+₹0 mandatory development and deployment cost.
+No paid APIs, hosting, databases or subscriptions.
+
+ARCHITECTURAL DIRECTION:
+- Modular Django monolith.
+- PostgreSQL database.
+- Django templates.
+- Bootstrap and custom CSS.
+- Vanilla JavaScript.
+- Polling for initial live updates.
+- GitHub source control.
+- Render and Neon free-tier deployment target.
+- No unnecessary microservices.
+
+PRODUCT REQUIREMENTS:
+
+1. Public event and organisation discovery.
+2. Volunteer accounts and profiles.
+3. Multi-tenant organisation workspaces.
+4. Multiple memberships and organisation roles.
+5. Event and zone management.
+6. Shift planning and capacity control.
+7. Volunteer registration and withdrawal.
+8. Attendance tracking.
+9. In-app notifications.
+10. Audit history.
+11. Organisation analytics.
+12. Platform moderation.
+
+SECURITY REQUIREMENTS:
+- Tenant isolation.
+- Server-side authorization.
+- Secure sessions.
+- CSRF and XSS protection.
+- Password hashing.
+- Rate limiting.
+- Database constraints.
+- Transaction-safe signup operations.
+- Privacy by design.
+
+QUALITY REQUIREMENTS:
+- WCAG 2.2 AA target.
+- Mobile-first responsive design.
+- Keyboard navigation.
+- Screen-reader compatibility.
+- Automated tests.
+- Concurrency tests.
+- Reproducible deployment.
+- Backup and restore documentation.
+
+FIRST TASK: CP-1 ONLY.
+
+1. Inspect the development environment.
+2. Create the product requirements specification.
+3. Create the complete architecture document.
+4. Create the ER diagram and data dictionary.
+5. Create the multi-tenant permission matrix.
+6. Document all business rules and state transitions.
+7. Design the public and private page structures.
+8. Create the security threat model.
+9. Create the accessibility checklist.
+10. Create the test strategy.
+11. Create the zero-cost deployment plan.
+12. Document all third-party service limitations.
+
+IMPORTANT:
+- Do not implement all modules yet.
+- Do not change the assigned project title.
+- Do not invent business requirements.
+- Clearly distinguish mandatory and optional features.
+- Do not introduce paid dependencies.
+- Do not expose credentials.
+- Do not claim security or accessibility
+  compliance without evidence.
+- Preserve the original Cybernaut SRS requirements.
+
+At completion, provide a review report identifying:
+- Documents created.
+- Architectural decisions.
+- Unresolved design questions.
+- Risks and limitations.
+- Next implementation milestone.
+```
+
+&#x20;Copy master prompt
+
+# **16. Our project success definition**
+
+I want us to judge VolunteerConnect against these outcomes:
+
+- A person can discover an opportunity without creating an account.
+- A volunteer can use one account across multiple organisations.
+- An organisation can manage its own independent workspace.
+- Volunteers can safely register for available shifts.
+- Two simultaneous users cannot take the same last slot.
+- Changes are visible in other browsers.
+- Private data stays private.
+- People with disabilities can navigate and use the core workflows.
+- The application can be deployed and maintained without mandatory paid services.
+- Another developer can clone the repository and reproduce the setup.
+
+**One final engineering decision:** We should treat the first deployment as a controlled public pilot. Render's free service has availability limitations, and Neon has resource quotas. If the service eventually attracts substantial real-world usage, we will need to reassess infrastructure rather than pretending free infrastructure can support unlimited users.
+
+Useful technical references:
+
+- [Django 5.2 documentation](https://docs.djangoproject.com/en/5.2/?utm_source=chatgpt.com)
+- [WCAG 2.2 standard](https://www.w3.org/TR/WCAG22/?utm_source=chatgpt.com)
+- [OWASP security guidance](https://cheatsheetseries.owasp.org/?utm_source=chatgpt.com)
+- [Render free-tier documentation](https://render.com/docs/free?utm_source=chatgpt.com)
+- [Neon pricing and limits](https://neon.com/pricing?utm_source=chatgpt.com)
+
+**My recommendation is to start with CP-1 now.** Don't rush into generating hundreds of lines of Django code. A well-designed multi-tenant foundation will save us from major security and database problems later. Once OpenCode produces the documents, bring its output here and we can review the architecture before moving into implementation.

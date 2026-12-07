@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}My schedule · VolunteerConnect{% endblock %}
+{% block content %}
+  <section class="page-head">
+    <div>
+      <h1>My schedule</h1>
+      <p class="muted">Every signup you have made, including past decisions.</p>
+    </div>
+    <a class="button-link" href="{% url 'core:shifts' %}">Browse shifts</a>
+  </section>
+
+  {% if signups %}
+    <div class="table-wrap card">
+      <table>
+        <thead>
+          <tr>
+            <th>Shift</th>
+            <th>Event</th>
+            <th>Zone</th>
+            <th>When</th>
+            <th>Status</th>
+            <th>Reason</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for signup in signups %}
+            <tr>
+              <td><a href="{% url 'core:shift_detail' signup.shift.id %}">{{ signup.shift.title }}</a></td>
+              <td>{{ signup.shift.event.title }}</td>
+              <td>{{ signup.shift.zone.name }}</td>
+              <td>{{ signup.shift.starts_at|date:"D d M, H:i" }}</td>
+              <td><span class="badge status-{{ signup.status }}" data-signup-id="{{ signup.id }}">{{ signup.get_status_display }}</span></td>
+              <td>{{ signup.reason|default:"—" }}</td>
+              <td>
+                {% if signup.status == "pending" or signup.status == "approved" or signup.status == "needs_reassignment" %}
+                  <form method="post" action="{% url 'core:withdraw_signup' signup.id %}" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="secondary">Withdraw</button>
+                  </form>
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <section class="card empty-state">
+      <h2>No signups yet</h2>
+      <p>When you request a place on a shift it will appear here with its live status.</p>
+      <a class="button-link" href="{% url 'core:shifts' %}">Find a shift</a>
+    </section>
+  {% endif %}
+{% endblock %}

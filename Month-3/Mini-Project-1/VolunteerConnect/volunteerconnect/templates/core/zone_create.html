@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Create Zone · {{ organisation.name }}{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:zone_list' organisation.slug %}">← Zones</a></p>
+
+  <section class="page-head">
+    <div>
+      <h1>Create Zone</h1>
+      <p class="muted">Add a new zone to {{ organisation.name }}</p>
+    </div>
+  </section>
+
+  <form method="post" action="{% url 'core:zone_create' organisation.slug %}" class="card narrow stack">
+    {% csrf_token %}
+    <label for="id_name">
+      Zone name
+      <input type="text" name="name" id="id_name" value="{{ form_data.name|default:'' }}" required>
+    </label>
+    <label for="id_description">
+      Description
+      <textarea name="description" id="id_description" rows="3" placeholder="Optional description">{{ form_data.description|default:'' }}</textarea>
+    </label>
+    <div class="shift-actions" style="border-top: 0; padding-top: 0;">
+      <button type="submit">Create Zone</button>
+      <a href="{% url 'core:zone_list' organisation.slug %}" class="button-link secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

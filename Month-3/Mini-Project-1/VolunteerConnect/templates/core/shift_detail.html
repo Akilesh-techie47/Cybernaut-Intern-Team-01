@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ shift.title }} · VolunteerConnect{% endblock %}
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:shifts' %}">← All shifts</a></p>
+
+  <section class="card shift-detail" data-shift-id="{{ shift.id }}">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">{{ shift.event.title }} · {{ shift.zone.name }}</p>
+        <h1>{{ shift.title }}</h1>
+      </div>
+      <span class="badge">{{ shift.get_status_display }}</span>
+    </div>
+    <p>{{ shift.event.description|default:"No event description provided." }}</p>
+    <p class="muted">
+      {{ shift.starts_at|date:"D d M Y, H:i" }} – {{ shift.ends_at|date:"H:i" }}
+    </p>
+
+    <dl class="metrics">
+      <div><dt>Capacity</dt><dd>{{ shift.capacity }}</dd></div>
+      <div><dt>Approved</dt><dd data-live-field="approved">{{ shift.approved_count }}</dd></div>
+      <div><dt>Pending</dt><dd data-live-field="pending">{{ shift.pending_count }}</dd></div>
+      <div><dt>Vacancies</dt><dd data-live-field="vacancies" class="vacancy">{{ shift.vacancies }}</dd></div>
+    </dl>
+
+    {% if is_volunteer %}
+      <div class="shift-actions">
+        {% if my_signup %}
+          <p>Your request is <strong data-signup-id="{{ my_signup.id }}">{{ my_signup.get_status_display }}</strong>.</p>
+          {% if my_signup.status != "withdrawn" and my_signup.status != "rejected" %}
+            <form method="post" action="{% url 'core:withdraw_signup' my_signup.id %}" class="inline-form">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="secondary">Withdraw my request</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <form method="post" action="{% url 'core:signup_shift' shift.id %}" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <input type="hidden" name="request_token" value="{{ shift.signup_token }}">
+            <button type="submit">Request a place</button>
+          </form>
+          <p class="muted">Pending requests do not reserve a seat; a coordinator approves them.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  {% if can_manage %}
+    <section class="card">
+      <div class="page-head">
+        <div>
+          <h2>Signups on this shift</h2>
+          <p class="muted">Approve pending requests, restore reassignment cases or record attendance.</p>
+        </div>
+      </div>
+
+      {% if signups %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Volunteer</th>
+                <th>Status</th>
+                <th>Requested</th>
+                <th>Attendance</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for signup in signups %}
+                <tr>
+                  <td>{{ signup.volunteer.username }}</td>
+                  <td><span class="badge status-{{ signup.status }}">{{ signup.get_status_display }}</span></td>
+                  <td>{{ signup.created_at|date:"d M H:i" }}</td>
+                  <td>
+                    {% if signup.attendance_record %}
+                      {% if signup.attendance_record.checked_in_at %}
+                        In {{ signup.attendance_record.checked_in_at|date:"H:i" }}
+                      {% endif %}
+                      {% if signup.attendance_record.checked_out_at %}
+                        · Out {{ signup.attendance_record.checked_out_at|date:"H:i" }}
+                      {% endif %}
+                    {% else %}
+                      <span class="muted">Not recorded</span>
+                    {% endif %}
+                  </td>
+                  <td class="actions-cell">
+                    {% if signup.status == "pending" %}
+                      <form method="post" action="{% url 'core:approve_signup' signup.id %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit">Approve</button>
+                      </form>
+                      <form method="post" action="{% url 'core:reject_signup' signup.id %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <input type="text" name="reason" placeholder="Reason" aria-label="Rejection reason">
+                        <button type="submit" class="danger">Reject</button>
+                      </form>
+                    {% elif signup.status == "needs_reassignment" %}
+                      <form method="post" action="{% url 'core:promote_signup' signup.id %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit">Restore</button>
+                      </form>
+                    {% elif signup.status == "approved" %}
+                      {% if not signup.attendance_record %}
+                        <form method="post" action="{% url 'core:mark_attendance' signup.id %}" class="inline-form">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.path }}">
+                          <input type="hidden" name="action" value="check_in">
+                          <button type="submit" class="secondary">Check in</button>
+                        </form>
+                      {% elif not signup.attendance_record.checked_out_at %}
+                        <form method="post" action="{% url 'core:mark_attendance' signup.id %}" class="inline-form">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.path }}">
+                          <input type="hidden" name="action" value="check_out">
+                          <button type="submit" class="secondary">Check out</button>
+                        </form>
+                      {% else %}
+                        <span class="muted">Complete</span>
+                      {% endif %}
+                    {% else %}
+                      <span class="muted">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty-state">No signups yet.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

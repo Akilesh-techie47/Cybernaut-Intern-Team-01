@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Organisations · VolunteerConnect{% endblock %}
+
+{% block content %}
+  <section class="page-head">
+    <div>
+      <h1>Organisations</h1>
+      <p class="muted">Community organisations using VolunteerConnect</p>
+    </div>
+    {% if user.is_authenticated %}
+      <a href="{% url 'core:org_create' %}" class="button-link">Create organisation</a>
+    {% endif %}
+  </section>
+
+  <form method="get" class="filter-bar" aria-label="Search organisations">
+    <label>
+      Search
+      <input type="search" name="q" value="{{ query }}" placeholder="Organisation name or description">
+    </label>
+    <button type="submit">Search</button>
+    <a class="button-link secondary" href="{% url 'core:org_list' %}">Reset</a>
+  </form>
+
+  {% if organisations %}
+    <div class="shift-grid">
+      {% for org in organisations %}
+        <article class="card shift-card">
+          <div class="shift-card-head">
+            <div>
+              <h2><a href="{% url 'core:org_detail' org.slug %}">{{ org.name }}</a></h2>
+              <p class="muted">{{ org.description|default:"No description provided" }}</p>
+            </div>
+          </div>
+          <div class="shift-actions">
+            <a href="{% url 'core:org_detail' org.slug %}" class="button-link secondary">View Events</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="card empty-state">
+      <h2>No organisations found</h2>
+      <p>Organisations will appear here once they create profiles and become active.</p>
+    </section>
+  {% endif %}
+{% endblock %}

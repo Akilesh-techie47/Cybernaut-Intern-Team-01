@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Edit Event · {{ organisation.name }}{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:org_dashboard' organisation.slug %}">← {{ organisation.name }} Dashboard</a></p>
+
+  <section class="page-head">
+    <div>
+      <h1>Edit Event</h1>
+      <p class="muted">Update event details and visibility for {{ organisation.name }}</p>
+    </div>
+  </section>
+
+  <form method="post" action="{% url 'core:org_event_edit' organisation.slug event.pk %}" class="card narrow stack">
+    {% csrf_token %}
+
+    <label for="id_title">
+      Event title
+      <input type="text" name="title" id="id_title" value="{{ event.title }}" required>
+    </label>
+
+    <label for="id_description">
+      Description
+      <textarea name="description" id="id_description" rows="3">{{ event.description }}</textarea>
+    </label>
+
+    <label for="id_zone">
+      Zone
+      <select name="zone_id" id="id_zone" required>
+        {% for zone in zones %}
+          <option value="{{ zone.pk }}" {% if zone.pk == event.zone_id %}selected{% endif %}>
+            {{ zone.name }}{% if zone.description %} – {{ zone.description }}{% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label for="id_starts_at">
+      Starts at
+      <input type="datetime-local" name="starts_at" id="id_starts_at" value="{{ event.starts_at|date:'Y-m-d\\TH:i' }}" required>
+    </label>
+
+    <label for="id_ends_at">
+      Ends at
+      <input type="datetime-local" name="ends_at" id="id_ends_at" value="{{ event.ends_at|date:'Y-m-d\\TH:i' }}" required>
+    </label>
+
+    <label for="id_status">
+      Status
+      <select name="status" id="id_status">
+        <option value="published" {% if event.status == "published" %}selected{% endif %}>Published</option>
+        <option value="draft" {% if event.status == "draft" %}selected{% endif %}>Draft</option>
+        <option value="cancelled" {% if event.status == "cancelled" %}selected{% endif %}>Cancelled</option>
+      </select>
+    </label>
+
+    <label class="checkbox-label" for="id_is_public">
+      <input type="checkbox" name="is_public" id="id_is_public" {% if event.is_public %}checked{% endif %}>
+      <span>Public event (discoverable by visitors; uncheck for private organisation-only event)</span>
+    </label>
+
+    <div class="shift-actions" style="border-top: 0; padding-top: 0;">
+      <button type="submit">Save Changes</button>
+      <a href="{% url 'core:org_dashboard' organisation.slug %}" class="button-link secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

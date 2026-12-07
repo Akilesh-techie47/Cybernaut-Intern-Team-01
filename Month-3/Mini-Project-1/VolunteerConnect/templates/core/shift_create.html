@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Create Shift · {{ organisation.name }}{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{% url 'core:shift_list_org' organisation.slug %}">← Shifts</a></p>
+
+  <section class="page-head">
+    <div>
+      <h1>Create Shift</h1>
+      <p class="muted">Add a new shift to {{ organisation.name }}. Note: the shift's zone must match the selected event's zone.</p>
+    </div>
+  </section>
+
+  <form method="post" action="{% url 'core:shift_create' organisation.slug %}" class="card narrow stack">
+    {% csrf_token %}
+
+    <label for="id_title">
+      Shift title
+      <input type="text" name="title" id="id_title" value="{{ form_data.title|default:'' }}" required>
+    </label>
+
+    <label for="id_event">
+      Event
+      <select name="event_id" id="id_event" required>
+        <option value="">Select an event</option>
+        {% for event in events %}
+          <option value="{{ event.pk }}" {% if form_data.event_id == event.pk|stringformat:"s" %}selected{% endif %}>
+            {{ event.title }} (Zone: {{ event.zone.name }})
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label for="id_zone">
+      Zone
+      <select name="zone_id" id="id_zone" required>
+        <option value="">Select a zone</option>
+        {% for zone in zones %}
+          <option value="{{ zone.pk }}" {% if form_data.zone_id == zone.pk|stringformat:"s" %}selected{% endif %}>
+            {{ zone.name }}{% if zone.description %} – {{ zone.description }}{% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label for="id_starts_at">
+      Starts at
+      <input type="datetime-local" name="starts_at" id="id_starts_at" value="{{ form_data.starts_at|default:'' }}" required>
+    </label>
+
+    <label for="id_ends_at">
+      Ends at
+      <input type="datetime-local" name="ends_at" id="id_ends_at" value="{{ form_data.ends_at|default:'' }}" required>
+    </label>
+
+    <label for="id_capacity">
+      Capacity
+      <input type="number" name="capacity" id="id_capacity" min="0" value="{{ form_data.capacity|default:'1' }}" required>
+    </label>
+
+    <div class="shift-actions" style="border-top: 0; padding-top: 0;">
+      <button type="submit">Create Shift</button>
+      <a href="{% url 'core:org_dashboard' organisation.slug %}" class="button-link secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

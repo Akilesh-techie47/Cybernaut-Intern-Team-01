@@ -1,0 +1,79 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}VolunteerConnect{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b6e69'/%3E%3Ctext x='16' y='22' font-size='18' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EV%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'core/style.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{% url 'core:home' %}">VolunteerConnect</a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="{% url 'core:org_list' %}">Organisations</a>
+      <a href="{% url 'core:shifts' %}">Shifts</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'core:my_schedule' %}">My schedule</a>
+        {% if user.profile.is_coordinator or user.is_superuser %}
+          <a href="{% url 'core:dashboard' %}">Dashboard</a>
+        {% endif %}
+        <a href="{% url 'core:announcements' %}">Announcements</a>
+        {% if user.profile.can_manage_all_zones or user.is_superuser %}
+          <a href="{% url 'core:audit' %}">Audit</a>
+        {% endif %}
+        <span class="who">
+          {{ user.username }}{% if user.profile %} · {{ user.profile.get_role_display }}{% endif %}
+        </span>
+        <form method="post" action="{% url 'logout' %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="link-button">Log out</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}">Log in</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  {% if user.is_authenticated %}
+    <div class="live-bar" id="live-bar" data-state-url="{% url 'core:api_state' %}">
+      <span class="live-dot" id="live-dot" aria-hidden="true"></span>
+      <span id="live-status">Connecting…</span>
+      <span id="live-updated" class="muted">Last updated --:--:--</span>
+      <span id="live-stale" class="stale-banner" role="alert" hidden>
+        Disconnected - data may be stale
+      </span>
+      <span id="live-expired" class="stale-banner" role="alert" hidden>
+        Session expired - please log in
+      </span>
+    </div>
+  {% endif %}
+
+  {% if messages %}
+    <ul class="messages" role="status">
+      {% for message in messages %}
+        <li class="message {{ message.tags }}">{{ message }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <span>VolunteerConnect · synthetic demo data only</span>
+    <span class="footer-links">
+      <a href="{% url 'core:org_list' %}">Organisations</a>
+      <a href="{% url 'core:shifts' %}">Public shifts</a>
+      <a href="{% url 'core:health' %}">System status</a>
+    </span>
+  </footer>
+  {% if user.is_authenticated %}
+    <script src="{% static 'core/live.js' %}" defer></script>
+  {% endif %}
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
