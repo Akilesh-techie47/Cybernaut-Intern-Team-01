@@ -15,9 +15,18 @@ class Command(BaseCommand):
     help = "Create synthetic demo organisations, zones, users, memberships, events, shifts and signups."
 
     def handle(self, *args, **options):
+        # Allow seeding only when explicitly enabled via environment variable.
+        # This prevents accidental demo data creation on production databases.
+        run_demo_seed = os.environ.get("RUN_DEMO_SEED", "").lower() in {"1", "true", "yes"}
+        if not run_demo_seed:
+            self.stdout.write("Demo seeding disabled. Set RUN_DEMO_SEED=true to enable.")
+            return
+
         password = os.environ.get("DEMO_PASSWORD", "").strip()
         generated = False
         if not password:
+            # Only generate a password if one is actually needed (e.g., no existing users).
+            # In production, always set DEMO_PASSWORD in the environment instead.
             password = secrets.token_urlsafe(12)
             generated = True
 
@@ -125,7 +134,7 @@ class Command(BaseCommand):
         ]
         users = {}
         for username, first, last, role, zone, approved, is_staff, is_superuser, org, m_role in specs:
-            user, _ = User.objects.get_or_create(
+            user, created = User.objects.get_or_create(
                 username=username,
                 defaults={
                     "first_name": first,
@@ -138,7 +147,9 @@ class Command(BaseCommand):
             user.email = f"{username}@example.test"
             user.is_staff = is_staff
             user.is_superuser = is_superuser
-            user.set_password(password)
+            # Only set password if user was just created; preserve existing passwords.
+            if created:
+                user.set_password(password)
             user.save()
 
             profile, _ = Profile.objects.get_or_create(user=user)
