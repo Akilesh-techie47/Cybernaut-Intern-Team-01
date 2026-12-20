@@ -1,0 +1,90 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, csrf_field %}
+{% block title %}New Event — EventSync{% endblock %}
+{% block breadcrumbs %}
+  <li><a href="{{ url_for('organizer.events') }}">Events</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">New event</li>
+{% endblock %}
+{% set fd = form_data if form_data else {} %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('calendar-check', 13) }} Create event</span>
+    <h1 class="page-title">New event</h1>
+    <p class="page-sub">Events group your workshop sessions. Validation runs on the server for every field.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('organizer.events') }}">{{ icon('arrow-left', 16) }} <span>Back to events</span></a>
+  </div>
+</div>
+
+<div class="form-layout">
+  <form class="card form-card" method="POST" action="{{ url_for('organizer.new_event') }}" data-loading-form>
+    {{ csrf_field() }}
+    <h2 class="form-section-title">{{ icon('calendar', 17) }} Event details</h2>
+    <div class="form-grid">
+      <div class="field span-2">
+        <label class="field-label" for="name">Event name <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="text" id="name" name="name" value="{{ fd.get('name', '') }}" maxlength="120" placeholder="e.g. Python Workshop 2026" autocomplete="off" required>
+        <p class="field-hint">Shown to organizers and participants on published events.</p>
+      </div>
+      <div class="field span-2">
+        <label class="field-label" for="description">Description</label>
+        <textarea class="textarea" id="description" name="description" maxlength="1000" placeholder="What is this workshop about?">{{ fd.get('description', '') }}</textarea>
+        <p class="field-hint">Optional. Keep it short and synthetic — no personal data.</p>
+      </div>
+      <div class="field span-2">
+        <label class="field-label" for="venue">Venue</label>
+        <div class="input-wrap">
+          <span class="input-icon" aria-hidden="true">{{ icon('map-pin', 16) }}</span>
+          <input class="input" type="text" id="venue" name="venue" value="{{ fd.get('venue', '') }}" maxlength="200" placeholder="e.g. Conference Room A, Tech College" autocomplete="off">
+        </div>
+        <p class="field-hint">Optional shared venue name. Never enter anyone's home address.</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="starts_at">Starts at <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="datetime-local" id="starts_at" name="starts_at" value="{{ fd.get('starts_at', '') }}" required>
+        <p class="field-hint">Stored as UTC and displayed in UTC.</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="ends_at">Ends at <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="datetime-local" id="ends_at" name="ends_at" value="{{ fd.get('ends_at', '') }}" required>
+        <p class="field-hint">Must be after the start time.</p>
+      </div>
+    </div>
+    <div class="form-actions" style="margin-top: 20px;">
+      <a class="btn btn-ghost" href="{{ url_for('organizer.events') }}">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="btn-icon-default">{{ icon('check', 16) }}</span>
+        <span>Create event</span>
+      </button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <div class="form-tip">
+      <h3>{{ icon('shield-check', 15) }} Server-side validation</h3>
+      <ul>
+        <li>Event name is required (maximum 120 characters).</li>
+        <li>Both start and end times are required.</li>
+        <li>The end time must be later than the start time.</li>
+      </ul>
+    </div>
+    <div class="form-tip">
+      <h3>{{ icon('sparkles', 15) }} What happens next</h3>
+      <ul>
+        <li>New events are created as <strong>published</strong> so participants can see them.</li>
+        <li>Add sessions from the event page, each with its own capacity and time window.</li>
+        <li>Open a session when you are ready to accept check-ins.</li>
+      </ul>
+    </div>
+    <div class="form-tip">
+      <h3>{{ icon('info', 15) }} Demo data only</h3>
+      <p>Use synthetic workshop names and shared venues. EventSync never needs personal addresses or sensitive details.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Checker Dashboard — EventSync{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>Checker Dashboard — EventSync</h2>
+  <p>Welcome, {{ current_user.username }} (Checker)</p>
+
+  {% if session %}
+  <div class="card mb-3">
+    <div class="card-header">
+      <h5>{{ session.title }}</h5>
+      <small>Event ID: {{ session.event_id }}</small>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="col-md-4">
+          <strong>Capacity:</strong> {{ session.capacity }}
+        </div>
+        <div class="col-md-4">
+          <strong>Checked-in:</strong> <span id="checked-in-count">{{ session.checkins|length }}</span>
+        </div>
+        <div class="col-md-4">
+          <strong>Remaining:</strong> <span id="remaining-seats">{{ session.capacity - session.checkins|length }}</span>
+        </div>
+      </div>
+      <hr>
+      <p><small>Last updated: <span id="last-updated">--:--</span></small></p>
+      <p><small id="state-indicator">Connected and polling...</small></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h5>Check In Participant</h5>
+    </div>
+    <div class="card-body">
+      <form id="checkin-form">
+        <div class="mb-3">
+          <label for="code" class="form-label">Participant Code</label>
+          <input type="text" class="form-control" id="code" placeholder="e.g., D15E1NJG" required>
+        </div>
+        <input type="hidden" id="session-id" value="{{ session.id }}">
+        <button type="submit" class="btn btn-primary">Check In</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-header">
+      <h5>Recent Check-ins</h5>
+    </div>
+    <div class="card-body">
+      <ul class="list-group" id="recent-checkins">
+        {% for checkin in session.checkins|reverse[:5] %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span>{{ checkin.participant.display_name }}</span>
+          <span class="text-muted small"><span id="checkin-time-{{ checkin.id }}">{{ checkin.checked_in_at.strftime('%H:%M:%S') if checkin.checked_in_at else '—' }}</span></span>
+        </li>
+        {% else %}
+        <li class="list-group-item">No check-ins yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="alert alert-info">
+    No session selected.
+  </div>
+  {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  let pollingInterval = setInterval(pollSessionSummary, 3000);
+  let lastUpdated = null;
+
+  function pollSessionSummary() {
+    const sessionId = {{ session.id }};
+    if (!sessionId) return;
+
+    fetch('/api/sessions/' + sessionId + '/summary')
+      .then(response => response.json())
+      .then(data => {
+        // Update counts
+        document.getElementById('checked-in-count').textContent = data.checked_in;
+        document.getElementById('remaining-seats').textContent = data.remaining;
+        document.getElementById('last-updated').textContent = data.last_updated;
+
+        // Update state indicator
+        const stateIndicator = document.getElementById('state-indicator');
+        if (data.last_updated) {
+          stateIndicator.textContent = 'Last update: ' + data.last_updated.substring(11, 19);
+        }
+
+        // Update recent check-ins
+        updateRecentCheckins(data.latest_checkins);
+
+        // Track last successful update
+        lastUpdated = new Date();
+      })
+      .catch(error => {
+        // Show disconnected state
+        const stateIndicator = document.getElementById('state-indicator');
+        stateIndicator.textContent = 'Connection interrupted — retrying';
+        console.error('Polling error:', error);
+      });
+  }
+
+  function updateRecentCheckins(checkins) {
+    const list = document.getElementById('recent-checkins');
+    // Update first 5 check-ins
+    const items = list.querySelectorAll('li.list-group-item');
+    
+    checkins.forEach((checkin, index) => {
+      if (index < items.length) {
+        const timeSpan = items[index].querySelector('span.text-muted');
+        if (checkin.checked_in_at) {
+          timeSpan.textContent = checkin.checked_in_at.substring(11, 19);
+        }
+      }
+    });
+  }
+
+  // Handle form submission
+  document.getElementById('checkin-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const code = document.getElementById('code').value.trim();
+    const sessionId = {{ session.id }};
+
+    if (!code || !sessionId) return;
+
+    // Get CSRF token from meta tag
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    fetch('/checker/checkin', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRFToken': csrfToken,
+      },
+      body: 'code=' + encodeURIComponent(code) + '&session_id=' + sessionId
+    })
+    .then(response => response.text())
+    .then(text => {
+      // Show feedback and reload
+      const form = this;
+      if (text.includes('accepted')) {
+        form.code.value = '';
+        // Poll immediately to show updated count
+        pollSessionSummary();
+      } else {
+        alert('Check-in rejected: ' + text);
+      }
+    })
+    .catch(error => {
+      alert('Error submitting check-in: ' + error);
+    });
+  });
+
+  // Initial poll
+  pollSessionSummary();
+});
+</script>
+{% endblock %}

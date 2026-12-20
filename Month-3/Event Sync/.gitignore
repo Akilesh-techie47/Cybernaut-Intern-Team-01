@@ -1,0 +1,60 @@
+#
+# EventSync – .gitignore
+#
+# Local and environment-specific files that should not be committed.
+#
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+venv/
+.venv/
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Flask / SQLAlchemy
+instance/
+
+# Test / coverage caches
+.pytest_cache/
+.htmlcov
+.coverage
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local development & debug artifacts (root-level, verified categories)
+/debug_*.py
+/fix_*.py
+/restored_test_*.py
+/run_*.py
+/read_*.py
+/verify_*.py
+/list_*.py
+/new_test.py
+/git_history.py
+/extract_tests.py
+/replace_test.py
+/try_default.py
+/find_*.py
+/test_*.py
+/test_*.txt
+/pytest_*.txt
+/*_results.txt
+/*_output.txt
+/temp*.txt
+/errors.txt
+/csrf_result.txt
+/csrf_test.txt
+/check_concurrent.txt
+/current_results.txt
+/opencode.jsonc
+*.bak
+*.repair

@@ -1,0 +1,90 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, token_badge %}
+{% block title %}Access Code — EventSync{% endblock %}
+{% block breadcrumbs %}
+  <li><a href="{{ url_for('participant.dashboard') }}">My pass</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">Access code</li>
+{% endblock %}
+
+{% block content %}
+<div class="code-page">
+  <div class="page-head rise" style="margin-bottom: 16px;">
+    <div>
+      <span class="eyebrow">{{ icon('key', 13) }} Short-lived credential</span>
+      <h1 class="page-title">Your access code</h1>
+      <p class="page-sub">Show this code to a checker, or copy it if you are checking in from a shared device. Validation always happens on the server.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost" href="{{ url_for('participant.dashboard') }}">{{ icon('arrow-left', 16) }} <span>Back to pass</span></a>
+    </div>
+  </div>
+
+  <section class="card code-panel card-accent rise rise-1" aria-labelledby="code-title">
+    <div class="row-between" style="gap: 12px; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 11px; min-width: 0;">
+        <span class="avatar" aria-hidden="true">{{ participant.display_name|initials }}</span>
+        <div style="min-width: 0;">
+          <h2 class="card-title" id="code-title" style="font-size: 16px;">{{ participant.display_name }}</h2>
+          <p class="card-sub">Participant #{{ '%04d'|format(participant.id) }}</p>
+        </div>
+      </div>
+      {{ token_badge(token_state) }}
+    </div>
+
+    <div class="pass-card">
+      <div class="pass-inner">
+        <div class="pass-top">
+          <div style="display: flex; align-items: center; gap: 11px;">
+            <span class="brand-mark" style="width: 38px; height: 38px; border-radius: 12px;">{{ icon('logo', 21) }}</span>
+            <div>
+              <div class="pass-brand">Event<span style="color: #67E8F9;">Sync</span></div>
+              <div class="pass-type">Access code</div>
+            </div>
+          </div>
+          <span class="pass-status">{{ token_badge(token_state) }}</span>
+        </div>
+
+        <div class="pass-code-block" style="margin-top: 0;">
+          <div class="pass-code-label">
+            <span>{{ icon('key', 13) }} Check-in code</span>
+            {{ token_badge(token_state) }}
+          </div>
+          <div class="pass-code-row">
+            <span class="pass-code" id="pass-code">{{ participant.participant_code }}</span>
+            <button type="button" class="pass-copy" data-copy-target="#pass-code" aria-label="Copy participant code {{ participant.participant_code }}">
+              {{ icon('copy', 15) }} <span data-copy-label>Copy code</span>
+            </button>
+          </div>
+          <div class="pass-validity">
+            {% if token_state == 'valid' %}
+              {{ icon('shield-check', 14) }} <span>Valid until {{ token.expires_at|fmt_dt }}. The code is checked for expiry and revocation on every attempt.</span>
+            {% elif token_state == 'expired' %}
+              {{ icon('clock', 14) }} <span>Expired on {{ token.expires_at|fmt_dt }}. Check-ins using this code will be rejected — ask the organizer for a fresh code.</span>
+            {% elif token_state == 'revoked' %}
+              {{ icon('shield-off', 14) }} <span>This code was revoked and will be rejected at the check-in terminal. Ask the organizer for a fresh code.</span>
+            {% else %}
+              {{ icon('alert-circle', 14) }} <span>No active check-in token is attached to this pass. Ask the organizer to issue a fresh code.</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="pass-stripe" aria-hidden="true"></div>
+        <div class="pass-foot">
+          <span>EventSync – Live Workshop Check-In</span>
+          <span class="mono">SYNTHETIC DEMO PASS</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-tip" style="margin-top: 18px;">
+    <h3>{{ icon('shield-check', 15) }} How your code is protected</h3>
+    <ul>
+      <li>Only a hash of the check-in code is stored with the token — never a plaintext credential in the audit log.</li>
+      <li>Tokens can expire or be revoked by the organizer; an expired or revoked code is rejected with no check-in record.</li>
+      <li>A database unique constraint ensures your code can only produce one accepted check-in per session, even if submitted twice at once.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

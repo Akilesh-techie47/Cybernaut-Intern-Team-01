@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}New Session — EventSync{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>New Session</h2>
+  
+  {% if event %}
+  <p>Creating session for event: <strong>{{ event.name }}</strong></p>
+  {% endif %}
+  
+  <form method="POST">
+    <div class="mb-3">
+      <label class="form-label">Session Title</label>
+      <input type="text" name="title" class="form-control" required>
+    </div>
+    
+    <div class="mb-3">
+      <label class="form-label">Capacity</label>
+      <input type="number" name="capacity" class="form-control" min="1" required>
+    </div>
+    
+    <div class="mb-3">
+      <label class="form-label">Starts At</label>
+      <input type="datetime-local" name="starts_at" class="form-control">
+    </div>
+    
+    <div class="mb-3">
+      <label class="form-label">Ends At</label>
+      <input type="datetime-local" name="ends_at" class="form-control">
+    </div>
+    
+    <button type="submit" class="btn btn-primary">Create Session</button>
+    <a href="{{ url_for('organizer.event_detail', event_id=event.id) }}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

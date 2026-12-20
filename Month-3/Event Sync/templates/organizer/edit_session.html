@@ -1,0 +1,97 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, csrf_field, session_status, session_lifecycle_actions %}
+{% block title %}Edit {{ session.title }} — EventSync{% endblock %}
+{% block breadcrumbs %}
+  <li><a href="{{ url_for('organizer.events') }}">Events</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li><a href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ event.name|truncate(24, true) }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li><a href="{{ url_for('organizer.session_detail', session_id=session.id) }}">{{ session.title|truncate(22, true) }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">Edit</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('pencil', 13) }} Edit session</span>
+    <h1 class="page-title">Edit session</h1>
+    <p class="page-sub">Session in <strong style="color: var(--text);">{{ event.name }}</strong>. Changes are validated on the server; existing check-ins are preserved.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('organizer.session_detail', session_id=session.id) }}">{{ icon('arrow-left', 16) }} <span>Back to session</span></a>
+  </div>
+</div>
+
+<div class="form-layout">
+  <form class="card form-card" method="POST" action="{{ url_for('organizer.edit_session', session_id=session.id) }}" data-loading-form>
+    {{ csrf_field() }}
+    <h2 class="form-section-title">{{ icon('calendar', 17) }} Session details</h2>
+    <div class="form-grid">
+      <div class="field span-2">
+        <label class="field-label" for="title">Session title <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="text" id="title" name="title" value="{{ request.form.get('title', session.title) }}" maxlength="120" autocomplete="off" required>
+        <p class="field-hint">Must be unique within this event.</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="capacity">Capacity <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="number" id="capacity" name="capacity" value="{{ request.form.get('capacity', session.capacity) }}" min="1" step="1" inputmode="numeric" required>
+        <p class="field-hint">Positive whole number of seats.</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="starts_at">Starts at <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="datetime-local" id="starts_at" name="starts_at" value="{{ request.form.get('starts_at') or (session.starts_at|fmt_datetime_input) }}" required>
+        <p class="field-hint">Stored in UTC.</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="ends_at">Ends at <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="datetime-local" id="ends_at" name="ends_at" value="{{ request.form.get('ends_at') or (session.ends_at|fmt_datetime_input) }}" required>
+        <p class="field-hint">Must be after the start time.</p>
+      </div>
+      <div class="field span-2">
+        <label class="field-label" for="description">Description</label>
+        <textarea class="textarea" id="description" name="description" maxlength="1000">{{ request.form.get('description', session.description or '') }}</textarea>
+      </div>
+    </div>
+    <div class="form-actions" style="margin-top: 20px;">
+      <a class="btn btn-ghost" href="{{ url_for('organizer.session_detail', session_id=session.id) }}">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="btn-icon-default">{{ icon('check', 16) }}</span>
+        <span>Save changes</span>
+      </button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <div class="card card-pad">
+      <div class="row-between" style="margin-bottom: 12px;">
+        <h2 class="card-title" style="font-size: 14px;">{{ icon('activity', 16) }} Current session</h2>
+        {{ session_status(session.status) }}
+      </div>
+      <p class="card-sub" style="line-height: 1.55;"><strong style="color: var(--text);">{{ event.name }}</strong><br>{{ session.starts_at|fmt_dt }} → {{ session.ends_at|fmt_dt }}</p>
+      <p class="card-sub" style="margin-top: 10px; line-height: 1.55;">Editing the session does not change its status. Capacity enforcement always reads the current accepted check-in count against this capacity.</p>
+      {% if next_statuses %}
+      <hr class="divider">
+      <div class="status-panel">
+        <span class="status-panel-label">Change session status</span>
+        {{ session_lifecycle_actions(session, next_statuses, true) }}
+      </div>
+      {% endif %}
+    </div>
+    <div class="form-tip">
+      <h3>{{ icon('shield-check', 15) }} Server-side validation</h3>
+      <ul>
+        <li>Title, capacity and both timestamps are required.</li>
+        <li>Capacity must be a positive whole number.</li>
+        <li>The end time must be later than the start time.</li>
+        <li>Session titles must be unique within the same event.</li>
+      </ul>
+    </div>
+    <div class="form-tip">
+      <h3>{{ icon('users', 15) }} Capacity changes</h3>
+      <p>Existing accepted check-ins are never deleted or double-counted. If accepted check-ins already meet or exceed the new capacity, further check-ins are rejected while the session stays at capacity.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

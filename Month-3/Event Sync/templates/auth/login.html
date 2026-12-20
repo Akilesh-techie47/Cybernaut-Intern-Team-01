@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Sign In — EventSync{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block shell %}
+<div class="auth-page">
+  <section class="auth-brand-panel" aria-label="About EventSync">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="EventSync home">
+      <span class="brand-mark">{{ icon('logo', 23) }}</span>
+      <span class="brand-text">
+        <span class="brand-name">Event<span class="brand-accent">Sync</span></span>
+        <span class="brand-tag">Live Check-In</span>
+      </span>
+    </a>
+
+    <div class="auth-panel-mid">
+      <span class="eyebrow">{{ icon('radio', 13) }} Live workshop check-in</span>
+      <h1>Check in with confidence.<span class="grad">Stay in sync.</span></h1>
+      <p>One shared source of truth for organizers, checkers and participants — with server-side roles, database-enforced integrity and live attendance.</p>
+      <ul class="auth-bullets">
+        <li><span class="bullet-icon">{{ icon('shield-check', 13) }}</span><span>Short-lived codes validated against hashed tokens with expiry and revocation.</span></li>
+        <li><span class="bullet-icon">{{ icon('lock', 13) }}</span><span>Duplicate and over-capacity check-ins stopped by transactional database rules.</span></li>
+        <li><span class="bullet-icon">{{ icon('activity', 13) }}</span><span>Dashboards poll every few seconds and clearly flag stale or interrupted data.</span></li>
+      </ul>
+      <div class="auth-showcase" aria-hidden="true">
+        <div class="auth-showcase-item"><span>Code state</span><strong><span class="dot"></span> Short-lived</strong></div>
+        <div class="auth-showcase-item"><span>Live polling</span><strong class="cyan"><span class="dot"></span> Every 4s</strong></div>
+        <div class="auth-showcase-item"><span>Audit trail</span><strong class="violet"><span class="dot"></span> Append-only</strong></div>
+      </div>
+    </div>
+
+    <div class="auth-panel-foot">
+      {{ icon('sparkles', 14) }} EventSync – Live Workshop Check-In · Flask + SQLite academic MVP
+    </div>
+  </section>
+
+  <section class="auth-form-panel" aria-label="Sign in">
+    <a class="auth-back" href="{{ url_for('index') }}">{{ icon('arrow-left', 15) }} Back to home</a>
+    <button type="button" class="icon-btn auth-theme" data-theme-toggle aria-pressed="false" aria-label="Switch theme">
+      {{ icon('moon', 18, 'theme-icon-dark') }}
+      {{ icon('sun', 18, 'theme-icon-light') }}
+    </button>
+
+    <div class="auth-mobile-brand">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="EventSync home">
+        <span class="brand-mark">{{ icon('logo', 23) }}</span>
+        <span class="brand-text">
+          <span class="brand-name">Event<span class="brand-accent">Sync</span></span>
+          <span class="brand-tag">Live Check-In</span>
+        </span>
+      </a>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-head">
+        <h2>Sign In</h2>
+        <p class="text-muted">Welcome back. Enter your credentials to open your role-aware workspace.</p>
+      </div>
+
+      <form class="auth-form" method="POST" action="{{ url_for('auth.login') }}" novalidate data-loading-form>
+        {{ form.hidden_tag() }}
+
+        <div class="field">
+          <label class="field-label" for="username">{{ form.username.label.text }}</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">{{ icon('user', 17) }}</span>
+            {{ form.username(class="input", id="username", placeholder="e.g. organizer_demo", autocomplete="username", autofocus=true, spellcheck="false") }}
+          </div>
+          {% if form.username.errors %}
+            <p class="field-error">{{ icon('alert-circle', 14) }} {{ form.username.errors[0] }}</p>
+          {% endif %}
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="password">{{ form.password.label.text }}</label>
+          <div class="input-wrap has-toggle">
+            <span class="input-icon" aria-hidden="true">{{ icon('lock', 17) }}</span>
+            {{ form.password(class="input", id="password", placeholder="Enter your password", autocomplete="current-password") }}
+            <button type="button" class="password-toggle" data-password-toggle="password" aria-pressed="false" aria-label="Show password">
+              {{ icon('eye', 17, 'eye-on') }}
+              {{ icon('eye-off', 17, 'eye-off') }}
+            </button>
+          </div>
+          {% if form.password.errors %}
+            <p class="field-error">{{ icon('alert-circle', 14) }} {{ form.password.errors[0] }}</p>
+          {% endif %}
+        </div>
+
+        <div class="auth-row">
+          <label class="checkbox-row" for="remember">
+            {{ form.remember(id="remember") }}
+            <span>{{ form.remember.label.text }}</span>
+          </label>
+          <span class="auth-hint">Keep me signed in on this device</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block auth-submit">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-icon-default">{{ icon('arrow-right', 17) }}</span>
+          <span>Sign In</span>
+        </button>
+      </form>
+
+      <div class="demo-note" role="note">
+        {{ icon('info', 15) }}
+        <div>
+          <strong>Local demo accounts only.</strong>
+          Use <span class="mono">organizer_demo</span>, <span class="mono">checker_demo</span>, <span class="mono">checker_two</span> or <span class="mono">participant_demo_01</span> — the seeded demo password matches each username. Never reuse these credentials in a deployed environment.
+        </div>
+      </div>
+    </div>
+
+    <p class="auth-foot">EventSync – Live Workshop Check-In · Accounts are created by <span class="mono">seed.py</span> for this local academic demo.</p>
+  </section>
+</div>
+{% endblock %}

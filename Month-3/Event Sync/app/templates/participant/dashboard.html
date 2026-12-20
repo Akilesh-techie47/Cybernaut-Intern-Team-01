@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Participant Dashboard — EventSync{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>Participant Dashboard</h2>
+  <p>Welcome!</p>
+  
+  {% if participant %}
+  <div class="alert alert-info">
+    <strong>Your Code:</strong> {{ participant.participant_code }}<br/>
+    <strong>Display Name:</strong> {{ participant.display_name }}
+  </div>
+  
+  {% if checked_in %}
+  <div class="alert alert-success">
+    <strong>You are checked in!</strong> Session: {{ session_title }}
+  </div>
+  {% else %}
+  <p>You are not currently checked into any session.</p>
+  <p>Available sessions will appear here once you check in.</p>
+  {% endif %}
+  
+  <hr/>
+  <h3>Events</h3>
+  <ul>
+    {% for event in events %}
+    <li><a href="{{ url_for('participant.dashboard') }}">{{ event.name }}</a></li>
+    {% endfor %}
+    {% if not events %}
+    <li>No events found.</li>
+    {% endif %}
+  </ul>
+  {% else %}
+  <div class="alert alert-warning">
+    <strong>No participant code found.</strong> Please contact an organizer or checker.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

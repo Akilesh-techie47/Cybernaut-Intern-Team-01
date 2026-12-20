@@ -1,0 +1,150 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, result_badge, empty_state %}
+{% block title %}Audit Log — EventSync{% endblock %}
+{% block breadcrumbs %}<li class="current" aria-current="page">Audit log</li>{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('history', 13) }} Integrity &amp; accountability</span>
+    <h1 class="page-title">Audit log</h1>
+    <p class="page-sub">Append-only trail of accepted and rejected check-in attempts with actor, time, target, result and a safe reason. Raw codes, passwords and secrets are never stored here.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{{ url_for('organizer.dashboard') }}">{{ icon('dashboard', 16) }} <span>Dashboard</span></a>
+  </div>
+</div>
+
+<section class="stats-grid" aria-label="Audit result totals">
+  <article class="stat-card rise rise-1">
+    <div class="stat-top">
+      <span class="stat-label">All entries</span>
+      <span class="stat-icon">{{ icon('list', 19) }}</span>
+    </div>
+    <div class="stat-value">{{ counts.total }}</div>
+    <div class="stat-foot"><span class="stat-sub">append-only audit records</span></div>
+  </article>
+  <article class="stat-card rise rise-2">
+    <div class="stat-top">
+      <span class="stat-label">Accepted</span>
+      <span class="stat-icon success">{{ icon('check-circle', 19) }}</span>
+    </div>
+    <div class="stat-value">{{ counts.accepted }}</div>
+    <div class="stat-foot"><span class="stat-sub">successful actions</span></div>
+  </article>
+  <article class="stat-card rise rise-3">
+    <div class="stat-top">
+      <span class="stat-label">Rejected</span>
+      <span class="stat-icon warning">{{ icon('shield-alert', 19) }}</span>
+    </div>
+    <div class="stat-value">{{ counts.rejected }}</div>
+    <div class="stat-foot"><span class="stat-sub">business-rule rejections</span></div>
+  </article>
+  <article class="stat-card rise rise-4">
+    <div class="stat-top">
+      <span class="stat-label">Failed</span>
+      <span class="stat-icon" style="background: var(--tone-error-bg); color: var(--tone-error-fg); border-color: rgba(244, 63, 94, 0.22);">{{ icon('alert-triangle', 19) }}</span>
+    </div>
+    <div class="stat-value">{{ counts.failed }}</div>
+    <div class="stat-foot"><span class="stat-sub">system or database failures</span></div>
+  </article>
+</section>
+
+<form class="filter-bar" method="GET" action="{{ url_for('organizer.audit') }}" role="search">
+  <div class="filter-field narrow">
+    <label for="audit-result">Result</label>
+    <select class="select" id="audit-result" name="result">
+      <option value="">All results</option>
+      <option value="accepted" {{ 'selected' if result_filter == 'accepted' }}>Accepted</option>
+      <option value="rejected" {{ 'selected' if result_filter == 'rejected' }}>Rejected</option>
+      <option value="failed" {{ 'selected' if result_filter == 'failed' }}>Failed</option>
+    </select>
+  </div>
+  <div class="filter-field narrow">
+    <label for="audit-action">Action</label>
+    <select class="select" id="audit-action" name="action">
+      <option value="">All actions</option>
+      {% for action in actions %}
+        <option value="{{ action }}" {{ 'selected' if action_filter == action }}>{{ action }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-field">
+    <label for="audit-search">Search reason or state</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true">{{ icon('search', 16) }}</span>
+      <input class="input" type="search" id="audit-search" name="q" value="{{ q }}" placeholder="e.g. capacity, expired, checked into" autocomplete="off">
+    </div>
+  </div>
+  <div class="filter-actions">
+    <button type="submit" class="btn btn-primary">{{ icon('filter', 15) }} <span>Filter</span></button>
+    {% if result_filter or action_filter or q %}
+      <a class="btn btn-ghost" href="{{ url_for('organizer.audit') }}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+<p class="filter-summary">
+  Showing <strong>{{ entries|length }}</strong> matching record{{ '' if entries|length == 1 else 's' }}{% if entries|length == 300 %} (most recent 300){% endif %}
+  {% if result_filter %} · result <strong>{{ result_filter }}</strong>{% endif %}
+  {% if action_filter %} · action <strong>{{ action_filter }}</strong>{% endif %}
+  {% if q %} · search “{{ q }}”{% endif %}.
+</p>
+
+<section class="card card-accent" aria-labelledby="audit-table-title">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title" id="audit-table-title">{{ icon('history', 17) }} Recorded activity</h2>
+      <p class="card-sub">Newest first. Times are shown in UTC.</p>
+    </div>
+    <span class="badge badge-info">append-only</span>
+  </div>
+  <div class="card-body">
+    {% if entries %}
+    <div class="table-wrap">
+      <table class="data-table" style="min-width: 900px;">
+        <thead>
+          <tr>
+            <th scope="col">Time (UTC)</th>
+            <th scope="col">Actor</th>
+            <th scope="col">Action</th>
+            <th scope="col">Target</th>
+            <th scope="col">Result</th>
+            <th scope="col">Reason</th>
+            <th scope="col">Recorded state change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+          <tr>
+            <td class="nowrap mono" style="font-size: 12px;">{{ entry.created_at|fmt_dt }}</td>
+            <td>
+              <span class="cell-main" style="font-weight: 500;">{{ users.get(entry.actor_user_id, 'System') }}</span>
+              {% if entry.actor_user_id %}<span class="cell-sub">User #{{ entry.actor_user_id }}</span>{% endif %}
+            </td>
+            <td><span class="mono" style="font-size: 12px; color: var(--text);">{{ entry.action }}</span></td>
+            <td>
+              <span class="cell-main" style="font-weight: 500;">{{ entry.target_type }}</span>
+              <span class="cell-sub">{{ ('#' ~ entry.target_id) if entry.target_id else 'No target id' }}</span>
+            </td>
+            <td>{{ result_badge(entry.result) }}</td>
+            <td style="max-width: 240px;">{{ entry.reason or '—' }}</td>
+            <td style="max-width: 280px; font-size: 12px;">
+              {% if entry.old_state %}<span class="cell-sub" style="margin: 0 0 2px;">Before: {{ entry.old_state }}</span>{% endif %}
+              <span>{{ entry.new_state or '—' }}</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {% if result_filter or action_filter or q %}
+        {{ empty_state('search', 'No audit entries match your filters', 'Try clearing the result, action or search filters to see the full audit history.', url_for('organizer.audit'), 'Clear filters', 'refresh-cw') }}
+      {% else %}
+        {{ empty_state('history', 'No audit entries yet', 'Accepted and rejected check-in attempts are recorded here automatically with actor, time and a safe reason.') }}
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

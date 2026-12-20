@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Session Detail — EventSync{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>Session: {{ session.title }}</h2>
+  <p><strong>Event:</strong> {{ event.name }}</p>
+  <p><strong>Capacity:</strong> {{ session.capacity }}</p>
+  <p><strong>Time:</strong> {{ session.starts_at.strftime('%Y-%m-%d %H:%M') }} - {{ session.ends_at.strftime('%Y-%m-%d %H:%M') }}</p>
+  <p><strong>Status:</strong> <span class="badge bg-{% if session.status == 'scheduled' %}secondary{% elif session.status == 'open' %}success{% elif session.status == 'closed' %}info{% else %}danger{% endif %}">{{ session.status }}</span></p>
+  
+  <hr/>
+  <h3>Check-ins</h3>
+  <p>Checked-in: {{ session.checkins|length }} / {{ session.capacity }}</p>
+  <ul class="list-group">
+    {% for checkin in session.checkins.all() %}
+    <li class="list-group-item">
+      {{ checkin.participant_obj.display_name }} - {{ checkin.checked_in_at.strftime('%Y-%m-%d %H:%M') }}<br/>
+      <small>Checked in by: {{ checkin.checkin_by.username }}</small>
+    </li>
+    {% empty %}
+    <li class="list-group-item">No check-ins yet.</li>
+    {% endfor %}
+  </ul>
+  
+  <hr/>
+  <h3>Participant Management</h3>
+  <p>Enter a participant code to check in:</p>
+  <form method="POST" action="{{ url_for('checker.checkin') }}" style="max-width: 400px;">
+    <div class="mb-3">
+      <input type="text" name="code" class="form-control" placeholder="Participant code" required>
+      <input type="hidden" name="session_id" value="{{ session.id }}">
+    </div>
+    <button type="submit" class="btn btn-primary">Check In</button>
+  </form>
+  
+  <div class="mt-3">
+    <a href="{{ url_for('organizer.event_detail', event_id=event.id) }}" class="btn btn-secondary">Back to Event</a>
+  </div>
+</div>
+{% endblock %}

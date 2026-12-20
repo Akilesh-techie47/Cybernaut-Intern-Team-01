@@ -1,0 +1,122 @@
+{# Reusable presentation macros. Import with:
+   {% from "_macros.html" import icon, ring, status_badge, stat_card, empty_state, csrf_field %} #}
+
+{% macro icon(name, size=18, class_name='') -%}
+<svg class="icon {{ class_name }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro csrf_field() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro ring(pct, size=132, stroke=10, label='', tone='brand', show_pct=true) -%}
+{% set safe = [[pct|default(0)|float, 0]|max, 100]|min %}
+{% set r = (size - stroke) / 2 %}
+{% set c = 2 * 3.14159265 * r %}
+<svg class="ring ring-{{ tone }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 {{ size }} {{ size }}" role="img" aria-label="{{ label or (safe|round|int ~ ' percent') }}">
+  <circle class="ring-track" cx="{{ size / 2 }}" cy="{{ size / 2 }}" r="{{ r }}" stroke-width="{{ stroke }}" fill="none"/>
+  <circle class="ring-value" cx="{{ size / 2 }}" cy="{{ size / 2 }}" r="{{ r }}" stroke-width="{{ stroke }}" fill="none"
+          stroke-linecap="round" stroke-dasharray="{{ c }}" stroke-dashoffset="{{ c * (1 - safe / 100) }}"
+          transform="rotate(-90 {{ size / 2 }} {{ size / 2 }})" data-ring-value data-live-ring-value data-circ="{{ c }}"/>
+</svg>
+{%- endmacro %}
+
+{% macro event_status(status) -%}
+{% set map = {
+  'published': ('success', 'Published'),
+  'draft': ('neutral', 'Draft'),
+  'completed': ('cyan', 'Completed'),
+  'cancelled': ('error', 'Cancelled')
+} %}
+{% set info = map.get(status, ('neutral', status|capitalize)) %}
+<span class="badge badge-{{ info[0] }}"><span class="dot"></span>{{ info[1] }}</span>
+{%- endmacro %}
+
+{% macro session_status(status) -%}
+{% set map = {
+  'open': ('success', 'Open'),
+  'scheduled': ('cyan', 'Scheduled'),
+  'closed': ('neutral', 'Closed'),
+  'cancelled': ('error', 'Cancelled')
+} %}
+{% set info = map.get(status, ('neutral', status|capitalize)) %}
+<span class="badge badge-{{ info[0] }}"><span class="dot"></span>{{ info[1] }}</span>
+{%- endmacro %}
+
+{% macro result_badge(result) -%}
+{% set map = {
+  'accepted': ('success', 'Accepted'),
+  'rejected': ('warning', 'Rejected'),
+  'failed': ('error', 'Failed')
+} %}
+{% set info = map.get(result, ('neutral', result|capitalize)) %}
+<span class="badge badge-{{ info[0] }}"><span class="dot"></span>{{ info[1] }}</span>
+{%- endmacro %}
+
+{% macro token_badge(state) -%}
+{% set map = {
+  'valid': ('success', 'Valid'),
+  'expired': ('warning', 'Expired'),
+  'revoked': ('error', 'Revoked'),
+  'none': ('neutral', 'No token')
+} %}
+{% set info = map.get(state, ('neutral', state|capitalize)) %}
+<span class="badge badge-{{ info[0] }}"><span class="dot"></span>{{ info[1] }}</span>
+{%- endmacro %}
+
+{% macro empty_state(icon_name, title, text, action_url=None, action_label=None, action_icon='plus') -%}
+<div class="empty-state">
+  <div class="empty-icon">{{ icon(icon_name, 26) }}</div>
+  <h3 class="empty-title">{{ title }}</h3>
+  <p class="empty-text">{{ text }}</p>
+  {% if action_url and action_label %}
+  <a class="btn btn-primary" href="{{ action_url }}">{{ icon(action_icon, 16) }}<span>{{ action_label }}</span></a>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro progress(pct, tone='brand', label='') -%}
+{% set safe = [[pct|default(0)|float, 0]|max, 100]|min %}
+<div class="progress progress-{{ tone }}" role="progressbar" aria-valuenow="{{ safe|round|int }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ label or 'Capacity used' }}">
+  <span class="progress-fill" data-live-progress style="width: {{ safe }}%"></span>
+</div>
+{%- endmacro %}
+
+{% macro session_lifecycle_actions(session, next_statuses, compact=false) -%}
+<div class="status-actions{{ ' status-actions-compact' if compact else '' }}" role="group" aria-label="Change status for {{ session.title }}">
+  {% if 'open' in next_statuses %}
+  <form method="POST" action="{{ url_for('organizer.change_session_status', session_id=session.id) }}">
+    {{ csrf_field() }}
+    <input type="hidden" name="status" value="open">
+    <button type="submit" class="btn btn-success{{ ' btn-sm' if compact else '' }}">
+      {{ icon('check-circle', 15 if compact else 16) }}
+      <span>{{ ('Reopen' if session.status == 'closed' else 'Open') if compact else ('Reopen session' if session.status == 'closed' else 'Open for check-in') }}</span>
+    </button>
+  </form>
+  {% endif %}
+  {% if 'closed' in next_statuses %}
+  <form method="POST" action="{{ url_for('organizer.change_session_status', session_id=session.id) }}"
+        data-confirm="Close this session? Check-in will be rejected immediately until the session is reopened. Existing accepted check-ins are preserved."
+        data-confirm-title="Close this session?">
+    {{ csrf_field() }}
+    <input type="hidden" name="status" value="closed">
+    <button type="submit" class="btn btn-outline{{ ' btn-sm' if compact else '' }}">
+      {{ icon('lock', 15 if compact else 16) }}
+      <span>{{ 'Close' if compact else 'Close session' }}</span>
+    </button>
+  </form>
+  {% endif %}
+  {% if 'cancelled' in next_statuses %}
+  <form method="POST" action="{{ url_for('organizer.change_session_status', session_id=session.id) }}"
+        data-confirm="Cancel this session? Check-in is permanently disabled and cancelled sessions cannot be reopened. Existing accepted check-ins are preserved."
+        data-confirm-title="Cancel this session?">
+    {{ csrf_field() }}
+    <input type="hidden" name="status" value="cancelled">
+    <button type="submit" class="btn btn-danger{{ ' btn-sm' if compact else '' }}">
+      {{ icon('x-circle', 15 if compact else 16) }}
+      <span>{{ 'Cancel' if compact else 'Cancel session' }}</span>
+    </button>
+  </form>
+  {% endif %}
+</div>
+{%- endmacro %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Page not found — EventSync{% endblock %}
+
+{% block shell %}
+{% set authed = current_user.is_authenticated %}
+{% set role = current_user.role if authed else '' %}
+{% set workspace_url = url_for('organizer.dashboard') if authed and role == 'organizer' else (url_for('checker.dashboard') if authed and role == 'checker' else (url_for('participant.dashboard') if authed and role == 'participant' else url_for('auth.login'))) %}
+<main class="error-page" id="main-content">
+  <a class="brand error-brand" href="{{ url_for('index') }}" aria-label="EventSync home">
+    <span class="brand-mark">{{ icon('logo', 23) }}</span>
+    <span class="brand-text">
+      <span class="brand-name">Event<span class="brand-accent">Sync</span></span>
+      <span class="brand-tag">Live Check-In</span>
+    </span>
+  </a>
+
+  <div class="error-card">
+    <div class="error-code" aria-hidden="true">404</div>
+    <div class="error-icon" aria-hidden="true">{{ icon('search', 26) }}</div>
+    <span class="eyebrow">Page not found</span>
+    <h1>This page took an unscheduled break.</h1>
+    <p>The page you're looking for doesn't exist, was moved, or the address is incomplete. Head back to the home page or open your workspace.</p>
+    <div class="error-actions">
+      <a class="btn btn-primary" href="{{ url_for('index') }}">{{ icon('arrow-left', 17) }} <span>Back to home</span></a>
+      {% if authed %}
+        <a class="btn btn-outline" href="{{ workspace_url }}">{{ icon('dashboard', 16) }} <span>Open workspace</span></a>
+      {% else %}
+        <a class="btn btn-outline" href="{{ url_for('auth.login') }}">{{ icon('arrow-right', 16) }} <span>Sign In</span></a>
+      {% endif %}
+    </div>
+  </div>
+
+  <p class="error-foot">EventSync – Live Workshop Check-In · Error 404</p>
+</main>
+{% endblock %}

@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}EventSync — Every event. In sync.{% endblock %}
+{% block body_class %}landing-body{% endblock %}
+
+{% set authed = current_user.is_authenticated %}
+{% set role = current_user.role if authed else '' %}
+{% set workspace_url = url_for('organizer.dashboard') if authed and role == 'organizer' else (url_for('checker.dashboard') if authed and role == 'checker' else (url_for('participant.dashboard') if authed and role == 'participant' else url_for('auth.login'))) %}
+
+{% block shell %}
+<div class="landing">
+  <div class="landing-bg" aria-hidden="true">
+    <div class="landing-grid"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <span class="particle"></span><span class="particle"></span><span class="particle"></span><span class="particle"></span>
+    <span class="particle"></span><span class="particle"></span><span class="particle"></span><span class="particle"></span>
+  </div>
+
+  <header class="public-header">
+    <div class="public-inner">
+      <nav class="public-nav" aria-label="Main navigation">
+        <a class="brand" href="{{ url_for('index') }}" aria-label="EventSync home">
+          <span class="brand-mark">{{ icon('logo', 23) }}</span>
+          <span class="brand-text">
+            <span class="brand-name">Event<span class="brand-accent">Sync</span></span>
+            <span class="brand-tag">Live Check-In</span>
+          </span>
+        </a>
+        <div class="public-nav-links">
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#roles">Roles</a>
+        </div>
+        <div class="public-nav-actions">
+          <button type="button" class="icon-btn" data-theme-toggle aria-pressed="false" aria-label="Switch theme" data-tooltip="Switch theme">
+            {{ icon('moon', 18, 'theme-icon-dark') }}
+            {{ icon('sun', 18, 'theme-icon-light') }}
+          </button>
+          {% if authed %}
+            <a class="btn btn-primary btn-sm" href="{{ workspace_url }}">{{ icon('dashboard', 15) }} <span>Open Workspace</span></a>
+          {% else %}
+            <a class="btn btn-outline btn-sm" href="{{ url_for('auth.login') }}">Sign In</a>
+            <a class="btn btn-primary btn-sm" href="{{ workspace_url }}">{{ icon('sparkles', 15) }} <span>Launch Workspace</span></a>
+          {% endif %}
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="landing-main" id="main-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <span class="hero-badge"><span class="badge-dot" aria-hidden="true"></span><strong>Flask + SQLite</strong> academic MVP · built for live check-in desks</span>
+        <h1 class="hero-title hero-title-grad" id="hero-title">Every event. In sync.</h1>
+        <p class="hero-sub">EventSync validates every participant code on the server, blocks duplicate and over-capacity check-ins at the database, and streams live attendance to everyone running the room.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="{{ workspace_url }}">{{ icon('sparkles', 18) }} <span>Launch Workspace</span></a>
+          <a class="btn btn-outline btn-lg" href="#features"><span>Explore Features</span> {{ icon('arrow-right', 16) }}</a>
+        </div>
+        <div class="hero-note">
+          <span>{{ icon('shield-check', 14) }} Role checks on every route</span>
+          <span>{{ icon('lock', 14) }} CSRF-protected forms</span>
+          <span>{{ icon('radio', 14) }} 4-second live polling</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="preview-window" role="img" aria-label="Illustrative preview of the EventSync check-in terminal showing sample attendance data">
+          <div class="pw-bar">
+            <span class="pw-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="pw-url">eventsync.local/checker/session/preview</span>
+            <span class="pw-live-tag">UI PREVIEW</span>
+          </div>
+          <div class="pw-body">
+            <div class="pw-side" aria-hidden="true">
+              <span class="pw-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#i-logo"></use></svg></span>
+              <span class="pw-nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-scan-line"></use></svg></span>
+              <span class="pw-nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-calendar"></use></svg></span>
+              <span class="pw-nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-history"></use></svg></span>
+            </div>
+            <div class="pw-main">
+              <div class="pw-head">
+                <div class="pw-title">Check-in terminal<small>Illustrative preview — sample data only</small></div>
+                <span class="pw-preview-tag">SAMPLE DATA</span>
+              </div>
+              <div class="pw-stats">
+                <div class="pw-stat"><span>Checked in</span><strong class="green">12</strong><i style="width: 60%"></i></div>
+                <div class="pw-stat"><span>Remaining</span><strong class="cyan">8</strong><i style="width: 40%"></i></div>
+                <div class="pw-stat"><span>Capacity</span><strong>20</strong><i style="width: 100%"></i></div>
+              </div>
+              <div class="pw-panels">
+                <div class="pw-card">
+                  <div class="pw-card-title"><span>7-day check-ins</span><em>PREVIEW</em></div>
+                  <div class="pw-bars" aria-hidden="true">
+                    <i style="height: 34%"></i><i style="height: 58%"></i><i style="height: 45%"></i><i class="dim" style="height: 22%"></i><i style="height: 72%"></i><i style="height: 88%"></i><i style="height: 64%"></i>
+                  </div>
+                </div>
+                <div class="pw-card">
+                  <div class="pw-card-title"><span>Occupancy</span><em>LIVE POLL</em></div>
+                  <div class="pw-ring-row">
+                    <div class="pw-ring">
+                      <svg viewBox="0 0 68 68" aria-hidden="true">
+                        <circle cx="34" cy="34" r="27" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="7"></circle>
+                        <circle cx="34" cy="34" r="27" fill="none" stroke="url(#grad-ring)" stroke-width="7" stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="67.86" transform="rotate(-90 34 34)"></circle>
+                      </svg>
+                      <span>60%</span>
+                    </div>
+                    <div class="pw-ring-legend">
+                      <span><i></i>Checked in 12</span>
+                      <span><i class="cyan"></i>Remaining 8</span>
+                      <span>Capacity 20</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="pw-card">
+                <div class="pw-card-title"><span>Latest check-ins</span><em>UPDATED 14:02</em></div>
+                <div class="pw-feed">
+                  <div class="pw-feed-item"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg></span><span>Sample attendee A</span><time>14:02</time></div>
+                  <div class="pw-feed-item"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg></span><span>Sample attendee B</span><time>14:01</time></div>
+                  <div class="pw-feed-item"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg></span><span>Sample attendee C</span><time>13:58</time></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="floating-card float-a" aria-hidden="true">
+          <span class="fc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-check"></use></svg></span>
+          <span>Duplicate blocked<small>Unique DB constraint</small></span>
+        </div>
+        <div class="floating-card float-b" aria-hidden="true">
+          <span class="fc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-wifi"></use></svg></span>
+          <span>Live attendance<small>Polling every 4 seconds</small></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section" id="features" aria-labelledby="features-title">
+      <div class="section-head-center">
+        <span class="eyebrow">{{ icon('zap', 13) }} Core capabilities</span>
+        <h2 id="features-title">Everything a check-in desk needs. Nothing it doesn't.</h2>
+        <p>Six focused capabilities, each enforced on the server and backed by database constraints — not just hidden buttons or frontend validation.</p>
+      </div>
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="feature-icon">{{ icon('shield-check', 22) }}</div>
+          <h3>Duplicate protection that holds</h3>
+          <p>A unique database constraint on session and participant means even two simultaneous submissions can only produce one accepted check-in.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon cyan">{{ icon('lock', 22) }}</div>
+          <h3>Role-based access on the server</h3>
+          <p>Organizer, checker and participant workspaces are separated by server-side checks on every route and API endpoint. Hiding a button is never the control.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon warning">{{ icon('key', 22) }}</div>
+          <h3>Short-lived participant codes</h3>
+          <p>Codes are matched against hashed tokens and checked for expiry and revocation before any check-in record is created.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon success">{{ icon('users', 22) }}</div>
+          <h3>Capacity that actually holds</h3>
+          <p>Capacity is verified inside a serialized transaction, so stored attendance can never exceed a session's seat limit.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon cyan">{{ icon('activity', 22) }}</div>
+          <h3>Live attendance, honest states</h3>
+          <p>Dashboards poll a read-only summary every few seconds, show the last successful refresh, and clearly mark stale or interrupted data.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon">{{ icon('history', 22) }}</div>
+          <h3>An audit trail for every attempt</h3>
+          <p>Accepted and rejected check-ins are appended to an audit log with actor, target, timestamp, result and a safe reason — never raw codes.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="landing-section" id="how-it-works" aria-labelledby="steps-title">
+      <div class="section-head-center">
+        <span class="eyebrow">{{ icon('list', 13) }} How it works</span>
+        <h2 id="steps-title">From setup to check-in in three steps.</h2>
+        <p>One shared database keeps the organizer, checker and participant views in sync throughout the workshop.</p>
+      </div>
+      <div class="steps-grid">
+        <article class="step-card">
+          <span class="step-num">01</span>
+          <h3>Organizer publishes the event</h3>
+          <p>Create an event, add sessions with positive capacities, and set a session to open when the room is ready. All input is validated on the server.</p>
+          <span class="step-tag">{{ icon('calendar-check', 14) }} Organizer workspace</span>
+        </article>
+        <article class="step-card">
+          <span class="step-num">02</span>
+          <h3>Checker verifies the code</h3>
+          <p>Pick an open session, enter the participant's code and submit. Unknown, expired, revoked, duplicate or full-house attempts are rejected with a clear reason.</p>
+          <span class="step-tag">{{ icon('scan-line', 14) }} Checker terminal</span>
+        </article>
+        <article class="step-card">
+          <span class="step-num">03</span>
+          <h3>Everyone sees the same count</h3>
+          <p>Each dashboard polls a summary derived from persisted check-ins, showing capacity, seats remaining, the latest check-ins and a last-updated timestamp.</p>
+          <span class="step-tag">{{ icon('activity', 14) }} Live polling</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="landing-section" id="roles" aria-labelledby="roles-title">
+      <div class="section-head-center">
+        <span class="eyebrow">{{ icon('users', 13) }} Three roles, one source of truth</span>
+        <h2 id="roles-title">Designed around the people running the room.</h2>
+        <p>Every account signs in to a focused workspace. Permissions are enforced on the server, not just in the interface.</p>
+      </div>
+      <div class="roles-grid">
+        <article class="role-card">
+          <div class="role-head">
+            <div class="feature-icon" style="margin-bottom: 0;">{{ icon('calendar-check', 22) }}</div>
+            <div><span>Role 01</span><h3>Organizer</h3></div>
+          </div>
+          <ul class="role-list">
+            <li>{{ icon('check', 16) }}<span>Create and edit events and sessions with server-side validation.</span></li>
+            <li>{{ icon('check', 16) }}<span>Set positive session capacities and publish or cancel events.</span></li>
+            <li>{{ icon('check', 16) }}<span>Monitor live attendance totals derived from persisted check-in rows.</span></li>
+            <li>{{ icon('check', 16) }}<span>Search participants and review the append-only audit log.</span></li>
+          </ul>
+        </article>
+        <article class="role-card">
+          <div class="role-head">
+            <div class="feature-icon cyan" style="margin-bottom: 0;">{{ icon('scan-line', 22) }}</div>
+            <div><span>Role 02</span><h3>Checker</h3></div>
+          </div>
+          <ul class="role-list">
+            <li>{{ icon('check', 16) }}<span>Open an eligible session and work from one focused check-in terminal.</span></li>
+            <li>{{ icon('check', 16) }}<span>Submit participant codes and get instant accepted or rejected feedback.</span></li>
+            <li>{{ icon('check', 16) }}<span>Watch occupancy and recent check-ins refresh while the room fills.</span></li>
+            <li>{{ icon('check', 16) }}<span>Rely on database rules to stop duplicate and over-capacity entries.</span></li>
+          </ul>
+        </article>
+        <article class="role-card">
+          <div class="role-head">
+            <div class="feature-icon success" style="margin-bottom: 0;">{{ icon('ticket', 22) }}</div>
+            <div><span>Role 03</span><h3>Participant</h3></div>
+          </div>
+          <ul class="role-list">
+            <li>{{ icon('check', 16) }}<span>Carry a digital pass with a short-lived check-in code and clear validity state.</span></li>
+            <li>{{ icon('check', 16) }}<span>Browse sessions belonging to published events.</span></li>
+            <li>{{ icon('check', 16) }}<span>See personal check-in status and attendance history.</span></li>
+            <li>{{ icon('check', 16) }}<span>Share nothing beyond a display name and code — synthetic demo data only.</span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="landing-section" aria-labelledby="cta-title">
+      <div class="cta-band">
+        <div>
+          <span class="eyebrow">{{ icon('sparkles', 13) }} Local academic demo</span>
+          <h2 id="cta-title">Ready to run a calmer check-in desk?</h2>
+          <p>Sign in with a seeded demo account, open two browsers, and watch duplicate submissions get rejected while live totals stay in sync.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary btn-lg" href="{{ workspace_url }}">{{ icon('sparkles', 18) }} <span>Launch Workspace</span></a>
+          {% if not authed %}
+            <a class="btn btn-outline btn-lg" href="{{ url_for('auth.login') }}">Sign In</a>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="public-inner">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="{{ url_for('index') }}" aria-label="EventSync home">
+            <span class="brand-mark">{{ icon('logo', 23) }}</span>
+            <span class="brand-text">
+              <span class="brand-name">Event<span class="brand-accent">Sync</span></span>
+              <span class="brand-tag">Live Check-In</span>
+            </span>
+          </a>
+          <p>A small, explainable Flask application for secure workshop check-ins, live attendance and auditable records.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">How it works</a></li>
+            <li><a href="#roles">Roles</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Workspace</h4>
+          <ul>
+            {% if authed %}
+              <li><a href="{{ workspace_url }}">Open workspace</a></li>
+              <li><a href="{{ url_for('organizer.dashboard') if role == 'organizer' else (url_for('checker.dashboard') if role == 'checker' else url_for('participant.dashboard')) }}">My dashboard</a></li>
+            {% else %}
+              <li><a href="{{ url_for('auth.login') }}">Sign in</a></li>
+              <li><a href="{{ url_for('auth.login') }}">Launch workspace</a></li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; {{ current_year }} EventSync – Live Workshop Check-In</span>
+        <span>Academic Flask + SQLite MVP · synthetic demo data only</span>
+      </div>
+    </div>
+  </footer>
+</div>
+{% endblock %}

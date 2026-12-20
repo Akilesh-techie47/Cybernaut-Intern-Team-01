@@ -1,0 +1,95 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, token_badge, empty_state %}
+{% block title %}Participants — EventSync{% endblock %}
+{% block breadcrumbs %}<li class="current" aria-current="page">Participants</li>{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('users', 13) }} Directory</span>
+    <h1 class="page-title">Participants</h1>
+    <p class="page-sub">Read-only directory of synthetic participants, their linked login accounts, check-in codes and latest token state.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{{ url_for('organizer.audit') }}">{{ icon('history', 16) }} <span>Audit log</span></a>
+  </div>
+</div>
+
+<form class="filter-bar" method="GET" action="{{ url_for('organizer.participants') }}" role="search">
+  <div class="filter-field">
+    <label for="participant-search">Search participants</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true">{{ icon('search', 16) }}</span>
+      <input class="input" type="search" id="participant-search" name="q" value="{{ q }}" placeholder="Display name or participant code" autocomplete="off">
+    </div>
+  </div>
+  <div class="filter-actions">
+    <button type="submit" class="btn btn-primary">{{ icon('filter', 15) }} <span>Search</span></button>
+    {% if q %}<a class="btn btn-ghost" href="{{ url_for('organizer.participants') }}">Reset</a>{% endif %}
+  </div>
+</form>
+
+<p class="filter-summary">
+  Showing <strong>{{ rows|length }}</strong> participant{{ '' if rows|length == 1 else 's' }}{% if q %} matching “{{ q }}”{% endif %}.
+</p>
+
+<section class="card card-accent" aria-labelledby="participants-table-title">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title" id="participants-table-title">{{ icon('table', 17) }} Participant directory</h2>
+      <p class="card-sub">Codes are shown here only to the organizer role. Token state reflects each participant's most recent check-in token.</p>
+    </div>
+    <span class="badge badge-info">{{ rows|length }} record{{ '' if rows|length == 1 else 's' }}</span>
+  </div>
+  <div class="card-body">
+    {% if rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Participant</th>
+            <th scope="col">Login account</th>
+            <th scope="col">Participant code</th>
+            <th scope="col">Token state</th>
+            <th scope="col">Token expiry (UTC)</th>
+            <th scope="col" class="num">Accepted check-ins</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>
+              <span class="cell-main">{{ row.participant.display_name }}</span>
+              <span class="cell-sub">Participant #{{ row.participant.id }}</span>
+            </td>
+            <td>
+              {% if row.username %}
+                <span class="cell-main" style="font-weight: 500;">{{ row.username }}</span>
+              {% else %}
+                <span class="text-dim">No login linked</span>
+              {% endif %}
+            </td>
+            <td><span class="code-chip">{{ row.participant.participant_code }}</span></td>
+            <td>{{ token_badge(row.token_state) }}</td>
+            <td class="nowrap">{{ row.token.expires_at|fmt_dt if row.token else '—' }}</td>
+            <td class="num mono" style="color: var(--text); font-weight: 600;">{{ row.checkin_count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {% if q %}
+        {{ empty_state('search', 'No participants match your search', 'Try a different display name or participant code, or clear the search to list everyone.', url_for('organizer.participants'), 'Clear search', 'refresh-cw') }}
+      {% else %}
+        {{ empty_state('users', 'No participants yet', 'Run python seed.py to load the synthetic demo participants, or add participant rows through the data layer.') }}
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+
+<div class="form-tip" style="margin-top: 18px;">
+  <h3>{{ icon('info', 15) }} How participant accounts work in this MVP</h3>
+  <p>Participants and their login accounts are provisioned by <span class="mono">seed.py</span> using synthetic names only. Each participant's code is hashed into a short-lived check-in token with expiry and revocation rules. Organizer accounts cannot create, delete or revoke participants from the browser in this version.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, progress, session_status, empty_state %}
+{% block title %}Checker Operations — EventSync{% endblock %}
+{% block breadcrumbs %}<li class="current" aria-current="page">Check-in terminal</li>{% endblock %}
+
+{% block content %}
+<section class="checker-hero rise" aria-labelledby="checker-hero-title">
+  <div class="checker-hero-grid">
+    <div>
+      <span class="eyebrow">{{ icon('scan-line', 13) }} Checker operations</span>
+      <h1 id="checker-hero-title">Check-in terminal</h1>
+      <p>Choose an open session to start verifying participant codes. Every check-in is validated on the server for expiry, revocation, duplicates and capacity — and every attempt is audited.</p>
+    </div>
+    <div class="checker-hero-stats" aria-label="Open session totals">
+      <div class="hero-stat"><span>Open sessions</span><strong>{{ stats.open_sessions }}</strong></div>
+      <div class="hero-stat"><span>Checked in</span><strong style="color: var(--tone-success-fg);">{{ stats.checked_in }}</strong></div>
+      <div class="hero-stat"><span>Remaining seats</span><strong style="color: var(--tone-cyan-fg);">{{ stats.remaining }}</strong></div>
+      <div class="hero-stat"><span>Open fill rate</span><strong>{{ stats.fill }}%</strong></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="open-sessions-title">
+  <div class="section-head">
+    <div>
+      <h2 class="section-title" id="open-sessions-title">{{ icon('calendar-check', 18) }} Open sessions</h2>
+      <p class="section-desc">Only sessions with status <strong style="color: var(--text-2);">open</strong> are listed. Counts are derived from persisted accepted check-in rows.</p>
+    </div>
+    <span class="badge badge-info">{{ cards|length }} open</span>
+  </div>
+
+  {% if cards %}
+  <div class="session-cards">
+    {% for c in cards %}
+    <article class="session-card rise">
+      <div class="session-card-head">
+        <div>
+          <h3>{{ c.session.title }}</h3>
+          <div class="session-card-event">{{ icon('calendar', 13) }} {{ c.event.name if c.event else 'Event' }}</div>
+        </div>
+        {{ session_status(c.session.status) }}
+      </div>
+      <div class="session-card-meta">
+        <span>{{ icon('clock', 13) }} {{ c.session.starts_at|fmt_dt }} → {{ c.session.ends_at|fmt_time }} UTC</span>
+        <span>{{ icon('users', 13) }} Capacity {{ c.capacity }}</span>
+      </div>
+      {% if c.session.description %}
+        <p class="card-sub">{{ c.session.description }}</p>
+      {% endif %}
+      <div class="session-card-occ">
+        <div class="occupancy-line"><span>Checked in</span><strong>{{ c.checked_in }} / {{ c.capacity }}</strong></div>
+        {{ progress(c.pct, 'error' if c.full else ('warning' if c.pct >= 75 else 'brand'), c.session.title ~ ' capacity used') }}
+        <div class="occupancy-line">
+          <span>{{ 'Session full' if c.full else 'Seats remaining' }}</span>
+          <strong>{{ c.remaining }} seat{{ '' if c.remaining == 1 else 's' }}</strong>
+        </div>
+      </div>
+      <div class="session-card-actions">
+        <a class="btn btn-primary" href="{{ url_for('checker.session_detail', session_id=c.session.id) }}">{{ icon('scan-line', 16) }} <span>Open check-in terminal</span></a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card">
+    {{ empty_state('scan-line', 'No open sessions right now', 'An organizer needs to open a session before check-ins can be recorded. Once a session is open it will appear here with live totals.') }}
+  </div>
+  {% endif %}
+</section>
+
+<section class="card feed-card" style="margin-top: 22px;" aria-labelledby="recent-feed-title">
+  <div class="card-head" style="padding-bottom: 12px;">
+    <div>
+      <h2 class="card-title" id="recent-feed-title">{{ icon('activity', 17) }} Recent accepted check-ins</h2>
+      <p class="card-sub">Latest accepted check-ins across sessions that are currently open</p>
+    </div>
+    <span class="badge badge-success">{{ recent_feed|length }} shown</span>
+  </div>
+  {% if recent_feed %}
+  <div>
+    {% for item in recent_feed %}
+    <div class="feed-row">
+      <span class="feed-avatar" aria-hidden="true">{{ item.display_name|initials }}</span>
+      <div class="feed-body">
+        <div class="feed-name">{{ item.display_name }}</div>
+        <div class="feed-meta">{{ icon('shield-check', 12) }} Recorded by {{ item.actor }}</div>
+      </div>
+      <span class="feed-time">{{ item.checked_in_at|fmt_dt }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="recent-empty" style="padding: 16px 20px 20px;">No accepted check-ins for open sessions yet. Check-ins will appear here after they are recorded.</div>
+  {% endif %}
+</section>
+{% endblock %}

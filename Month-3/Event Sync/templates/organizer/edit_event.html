@@ -1,0 +1,100 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, csrf_field, event_status %}
+{% block title %}Edit {{ event.name }} — EventSync{% endblock %}
+{% block breadcrumbs %}
+  <li><a href="{{ url_for('organizer.events') }}">Events</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li><a href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ event.name|truncate(32, true) }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">Edit</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('pencil', 13) }} Edit event</span>
+    <h1 class="page-title">Edit event</h1>
+    <p class="page-sub">Update the event's details. Changes are validated on the server before they are saved.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ icon('arrow-left', 16) }} <span>Back to event</span></a>
+  </div>
+</div>
+
+<div class="form-layout">
+  <form class="card form-card" method="POST" action="{{ url_for('organizer.edit_event', event_id=event.id) }}" data-loading-form>
+    {{ csrf_field() }}
+    <h2 class="form-section-title">{{ icon('calendar', 17) }} Event details</h2>
+    <div class="form-grid">
+      <div class="field span-2">
+        <label class="field-label" for="name">Event name <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="text" id="name" name="name" value="{{ request.form.get('name', event.name) }}" maxlength="120" autocomplete="off" required>
+      </div>
+      <div class="field span-2">
+        <label class="field-label" for="description">Description</label>
+        <textarea class="textarea" id="description" name="description" maxlength="1000">{{ request.form.get('description', event.description or '') }}</textarea>
+      </div>
+      <div class="field span-2">
+        <label class="field-label" for="venue">Venue</label>
+        <div class="input-wrap">
+          <span class="input-icon" aria-hidden="true">{{ icon('map-pin', 16) }}</span>
+          <input class="input" type="text" id="venue" name="venue" value="{{ request.form.get('venue', event.venue or '') }}" maxlength="200" autocomplete="off">
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="starts_at">Starts at <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="datetime-local" id="starts_at" name="starts_at" value="{{ request.form.get('starts_at') or (event.starts_at|fmt_datetime_input) }}" required>
+      </div>
+      <div class="field">
+        <label class="field-label" for="ends_at">Ends at <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="datetime-local" id="ends_at" name="ends_at" value="{{ request.form.get('ends_at') or (event.ends_at|fmt_datetime_input) }}" required>
+      </div>
+    </div>
+    <div class="form-actions" style="margin-top: 20px;">
+      <a class="btn btn-ghost" href="{{ url_for('organizer.event_detail', event_id=event.id) }}">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="btn-icon-default">{{ icon('check', 16) }}</span>
+        <span>Save changes</span>
+      </button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <div class="card card-pad">
+      <div class="row-between" style="margin-bottom: 12px;">
+        <h2 class="card-title" style="font-size: 14px;">{{ icon('activity', 16) }} Current status</h2>
+        {{ event_status(event.status) }}
+      </div>
+      <p class="card-sub" style="margin-bottom: 14px;">
+        {% if event.status == 'published' %}
+          This event is visible to participants on published-event views. Cancelling hides it from them while keeping sessions and check-ins intact.
+        {% else %}
+          This event is not currently published. Publishing makes it visible to participants again.
+        {% endif %}
+      </p>
+      <form method="POST" action="{{ url_for('organizer.toggle_event_status', event_id=event.id) }}"
+            {% if event.status == 'published' %}data-confirm="Cancel this event? Sessions and existing check-in records are preserved, and you can publish the event again later." data-confirm-title="Cancel this event?"{% endif %}>
+        {{ csrf_field() }}
+        {% if event.status == 'published' %}
+          <button type="submit" class="btn btn-danger btn-block btn-sm">{{ icon('x-circle', 15) }} <span>Cancel event</span></button>
+        {% else %}
+          <button type="submit" class="btn btn-success btn-block btn-sm">{{ icon('check-circle', 15) }} <span>Publish event</span></button>
+        {% endif %}
+      </form>
+    </div>
+    <div class="form-tip">
+      <h3>{{ icon('shield-check', 15) }} Server-side validation</h3>
+      <ul>
+        <li>Event name and both timestamps are required.</li>
+        <li>The end time must be later than the start time.</li>
+        <li>Existing sessions and check-ins are never deleted by editing an event.</li>
+      </ul>
+    </div>
+    <div class="form-tip">
+      <h3>{{ icon('clock', 15) }} Timezone</h3>
+      <p>Timestamps are stored in UTC and shown in UTC with a clear suffix so organizer and checker views agree.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

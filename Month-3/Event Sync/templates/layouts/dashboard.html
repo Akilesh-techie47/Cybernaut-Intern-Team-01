@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf_field %}
+{% set role = current_user.role if current_user.is_authenticated else '' %}
+{% set home_url = url_for('organizer.dashboard') if role == 'organizer' else (url_for('checker.dashboard') if role == 'checker' else url_for('participant.dashboard')) %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block shell %}
+<div class="app-shell">
+  {% include "partials/_sidebar.html" %}
+  <div class="sidebar-overlay" data-sidebar-overlay aria-hidden="true"></div>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="icon-btn mobile-menu" data-sidebar-open aria-controls="app-sidebar" aria-expanded="false" aria-label="Open navigation menu">
+          {{ icon('menu', 19) }}
+        </button>
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <ol>
+            <li><a href="{{ home_url }}">Workspace</a></li>
+            <li class="sep" aria-hidden="true">/</li>
+            {% block breadcrumbs %}<li class="current" aria-current="page">Dashboard</li>{% endblock %}
+          </ol>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <span class="topbar-role" title="Your role">{{ icon('shield-check', 13) }} {{ role }}</span>
+        <button type="button" class="icon-btn" data-theme-toggle aria-pressed="false" aria-label="Switch theme" data-tooltip="Switch theme">
+          {{ icon('moon', 18, 'theme-icon-dark') }}
+          {{ icon('sun', 18, 'theme-icon-light') }}
+        </button>
+        <div class="dropdown">
+          <button type="button" class="profile-btn" data-dropdown-toggle aria-controls="profile-menu" aria-expanded="false" aria-haspopup="menu">
+            <span class="avatar" aria-hidden="true">{{ current_user.username|initials }}</span>
+            <span class="profile-meta">
+              <span class="profile-name">{{ current_user.username }}</span>
+              <span class="profile-role">{{ role }}</span>
+            </span>
+            {{ icon('chevron-down', 16, 'chev') }}
+          </button>
+          <div class="dropdown-menu" id="profile-menu" role="menu" hidden>
+            <div class="dropdown-head">
+              <strong>{{ current_user.username }}</strong>
+              <span>{{ role|capitalize }} workspace</span>
+            </div>
+            <a class="dropdown-item" role="menuitem" href="{{ home_url }}">{{ icon('dashboard', 16) }} Dashboard</a>
+            {% if role == 'organizer' %}
+              <a class="dropdown-item" role="menuitem" href="{{ url_for('organizer.audit') }}">{{ icon('history', 16) }} Audit log</a>
+              <a class="dropdown-item" role="menuitem" href="{{ url_for('organizer.participants') }}">{{ icon('users', 16) }} Participants</a>
+            {% elif role == 'participant' %}
+              <a class="dropdown-item" role="menuitem" href="{{ url_for('participant.code_page') }}">{{ icon('key', 16) }} Access code</a>
+            {% endif %}
+            <div class="dropdown-divider"></div>
+            <form method="POST" action="{{ url_for('auth.logout') }}">
+              {{ csrf_field() }}
+              <button type="submit" class="dropdown-item danger" role="menuitem">{{ icon('log-out', 16) }} Sign out</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-content" id="main-content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+      <span>EventSync – Live Workshop Check-In &copy; {{ current_year }}</span>
+      <span>Flask + SQLite academic MVP · synthetic demo data only</span>
+    </footer>
+  </div>
+</div>
+
+<dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="modal-body">
+    <div class="modal-icon" aria-hidden="true">{{ icon('alert-triangle', 20) }}</div>
+    <div>
+      <h2 class="modal-title" id="confirm-title" data-confirm-title>Please confirm</h2>
+      <p class="modal-text" data-confirm-message>Are you sure you want to continue?</p>
+      <p class="modal-text text-dim" data-confirm-detail style="margin-top: 6px;"></p>
+    </div>
+  </div>
+  <div class="modal-actions">
+    <button type="button" class="btn btn-ghost" data-confirm-cancel>Cancel</button>
+    <button type="button" class="btn btn-danger" data-confirm-accept>Confirm</button>
+  </div>
+</dialog>
+{% endblock %}

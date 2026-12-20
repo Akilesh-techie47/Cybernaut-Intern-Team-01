@@ -1,0 +1,14 @@
+{% from "_macros.html" import icon %}
+<div class="toast-stack" id="toast-region" aria-live="polite" aria-atomic="false">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      {% set cat = 'error' if category in ('danger', 'error') else ('success' if category == 'success' else ('warning' if category == 'warning' else 'info')) %}
+      {% set icon_name = 'check-circle' if cat == 'success' else ('alert-triangle' if cat == 'error' else ('alert-circle' if cat == 'warning' else 'info')) %}
+      <div class="toast toast-{{ cat }}" role="{{ 'alert' if cat == 'error' else 'status' }}" data-toast data-toast-persist="{{ 'true' if cat == 'error' else 'false' }}">
+        <span class="toast-icon">{{ icon(icon_name, 18) }}</span>
+        <p class="toast-msg">{{ message }}</p>
+        <button type="button" class="toast-close" data-toast-close aria-label="Dismiss notification">{{ icon('x', 15) }}</button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>

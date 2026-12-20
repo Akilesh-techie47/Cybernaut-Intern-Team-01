@@ -1,0 +1,176 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, ring, progress, session_status, empty_state %}
+{% block title %}{{ session.title }} — Checker Terminal — EventSync{% endblock %}
+{% block breadcrumbs %}
+  <li><a href="{{ url_for('checker.dashboard') }}">Check-in terminal</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">{{ session.title|truncate(32, true) }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="terminal-head">
+  <div style="min-width: 0;">
+    <a class="card-link" style="margin-bottom: 8px;" href="{{ url_for('checker.dashboard') }}">{{ icon('arrow-left', 14) }} All open sessions</a>
+    <span class="eyebrow" style="display: flex;">{{ icon('scan-line', 13) }} Checker operations terminal</span>
+    <h1>{{ session.title }}</h1>
+    <div class="terminal-head-meta">
+      <span>{{ session_status(session.status) }}</span>
+      <span>{{ icon('calendar', 14) }} {{ event.name if event else 'Event' }}</span>
+      <span>{{ icon('clock', 14) }} {{ session.starts_at|fmt_dt }} → {{ session.ends_at|fmt_time }} UTC</span>
+      <span>{{ icon('users', 14) }} Capacity {{ card.capacity }}</span>
+    </div>
+  </div>
+</div>
+
+{% if feedback %}
+<div class="feedback feedback-{{ feedback.variant }}" role="status" aria-live="polite" data-feedback>
+  <span class="feedback-icon" aria-hidden="true">{{ icon(feedback.icon, 19) }}</span>
+  <div class="feedback-body">
+    <div class="feedback-title">{{ feedback.title }}</div>
+    <p class="feedback-msg">{{ feedback.message }}</p>
+    {% if feedback.code not in ('accepted', 'rejected') and feedback.reason %}
+      <span class="feedback-reason">Server reason: {{ feedback.reason }}</span>
+    {% endif %}
+  </div>
+  <button type="button" class="feedback-close" data-feedback-close aria-label="Dismiss feedback">{{ icon('x', 15) }}</button>
+</div>
+{% endif %}
+
+<div class="terminal-grid">
+  <section class="card terminal-card" aria-labelledby="terminal-title">
+    <div class="terminal-label">{{ icon('scan-line', 15) }} Live check-in console</div>
+    <h2 class="terminal-title" id="terminal-title">Verify participant code</h2>
+    <p class="terminal-desc">Enter the participant's check-in code for <strong style="color: var(--text);">{{ session.title }}</strong>. The server checks token validity, session eligibility, duplicates and remaining capacity in one transaction.</p>
+
+    {% if not can_checkin %}
+    <div class="terminal-locked" role="alert">
+      {{ icon('lock', 18) }}
+      <div>
+        <strong>Check-in is locked for this session.</strong><br>
+        {{ closed_reason or 'This session is not accepting check-ins right now.' }}
+        Existing attendance records are unchanged. Choose an open session from the list or ask the organizer to open this session.
+      </div>
+    </div>
+    {% endif %}
+
+    <form class="terminal-form" method="POST" action="{{ url_for('checker.checkin') }}" data-loading-form autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="session_id" value="{{ session.id }}">
+
+      <div class="field">
+        <label class="field-label" for="code">Participant code <span class="req" aria-hidden="true">*</span></label>
+        <div class="code-input-wrap">
+          {{ icon('scan-line', 24) }}
+          <input class="code-input" type="text" id="code" name="code" placeholder="ENTER CODE" maxlength="32"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false" data-uppercase
+                 {% if not can_checkin %}disabled{% else %}autofocus{% endif %}
+                 required aria-describedby="code-help">
+        </div>
+        <p class="field-hint" id="code-help">Type the short-lived alphanumeric code from the participant's pass. Input is converted to uppercase as you type; validation always happens on the server.</p>
+      </div>
+
+      {% if can_checkin %}
+      <button type="submit" class="btn btn-primary terminal-submit">
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="btn-icon-default">{{ icon('shield-check', 19) }}</span>
+        <span>Verify &amp; check in</span>
+      </button>
+      {% else %}
+      <button type="button" class="btn btn-primary terminal-submit" disabled aria-disabled="true">
+        {{ icon('lock', 18) }} <span>Check-in locked</span>
+      </button>
+      {% endif %}
+
+      <div class="terminal-help">
+        <span>{{ icon('key', 13) }} <span><span class="kbd">Enter</span> submits the check-in</span></span>
+        <span>{{ icon('shield-check', 13) }} Duplicate &amp; capacity safe</span>
+      </div>
+    </form>
+
+    <div class="form-tip" style="margin-top: 18px;">
+      <h3>{{ icon('info', 15) }} Possible outcomes</h3>
+      <ul>
+        <li><strong>Accepted</strong> — a single check-in row is stored and the count increases by one.</li>
+        <li><strong>Duplicate blocked</strong> — this participant already has an accepted check-in for this session; count is unchanged.</li>
+        <li><strong>Capacity / code / session rejected</strong> — no check-in row is created, and a safe reason is audited.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card live-card card-accent" data-live-summary data-session-id="{{ session.id }}" data-interval="4000" aria-labelledby="live-title">
+      <div class="live-card-head">
+        <h2 id="live-title">{{ icon('activity', 17) }} Live attendance</h2>
+        <span class="live-pill is-live" data-live-status><span class="pulse" aria-hidden="true"></span><span data-live-status-text>Live</span></span>
+      </div>
+
+      <div class="occupancy-main">
+        <div class="occupancy-ring ring-wrap">
+          {{ ring(card.pct, 132, 10, session.title ~ ' occupancy: ' ~ card.pct ~ ' percent') }}
+          <div class="ring-center"><strong data-live-pct>{{ card.pct }}%</strong><small>filled</small></div>
+        </div>
+        <div class="occupancy-numbers">
+          <div class="occupancy-number"><span>Checked in</span><strong class="cyan" data-live-count>{{ card.checked_in }}</strong></div>
+          <div class="occupancy-number"><span>Remaining</span><strong data-live-remaining>{{ card.remaining }}</strong></div>
+          <div class="occupancy-number"><span>Capacity</span><strong data-live-capacity>{{ card.capacity }}</strong></div>
+        </div>
+      </div>
+
+      {{ progress(card.pct, 'error' if card.full else ('warning' if card.pct >= 75 else 'brand'), session.title ~ ' capacity used') }}
+
+      <div class="live-updated">
+        <span>Last updated: <strong data-live-updated>waiting for first refresh</strong></span>
+        <span>Polls every 4s</span>
+      </div>
+
+      <div class="offline-note" data-live-banner hidden>
+        {{ icon('wifi-off', 16) }}<span data-live-banner-text>Connection interrupted — retrying. Counts shown may be stale until the next successful refresh.</span>
+      </div>
+      <div class="offline-note" data-live-full hidden style="background: var(--tone-warning-bg); border-color: rgba(245, 158, 11, 0.32); color: var(--tone-warning-fg);">
+        {{ icon('users', 16) }}<span>Session at maximum capacity — further check-ins will be rejected until capacity changes.</span>
+      </div>
+
+      <div>
+        <div class="section-head" style="margin-bottom: 4px;">
+          <div>
+            <h3 class="section-title" style="font-size: 14px;">{{ icon('user-check', 16) }} Latest accepted check-ins</h3>
+            <p class="section-desc">Refreshes automatically from persisted check-in rows.</p>
+          </div>
+        </div>
+        <div class="recent-list" data-live-latest aria-live="polite">
+          {% for item in recent_checkins %}
+          <div class="recent-item">
+            <span class="recent-index">{{ '%02d'|format(loop.index) }}</span>
+            <span class="recent-name">{{ item.display_name }}</span>
+            <span class="recent-meta">{{ item.checked_in_at|fmt_time }} UTC</span>
+          </div>
+          {% else %}
+          <div class="recent-empty">No check-ins yet. Accepted check-ins will appear here automatically.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="card switcher-card" aria-labelledby="switcher-title">
+      <h2 class="card-title" id="switcher-title" style="font-size: 14px;">{{ icon('list', 16) }} Open sessions</h2>
+      {% if open_sessions %}
+      <div class="switcher-list">
+        {% for s in open_sessions %}
+          {% if s.id == session.id %}
+            <span class="switcher-link current" aria-current="true"><span class="sw-title">{{ s.title }}</span><span class="sw-count">current</span></span>
+          {% else %}
+            <a class="switcher-link" href="{{ url_for('checker.session_detail', session_id=s.id) }}">
+              <span class="sw-title">{{ s.title }}</span>
+              <span class="sw-count">{{ s.starts_at|fmt_time }} UTC {{ icon('chevron-right', 13) }}</span>
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% else %}
+        <p class="card-sub" style="margin-top: 8px;">No sessions are currently open.</p>
+      {% endif %}
+      <a class="btn btn-ghost btn-sm btn-block" style="margin-top: 10px;" href="{{ url_for('checker.dashboard') }}">{{ icon('arrow-left', 14) }} <span>Back to overview</span></a>
+    </section>
+  </div>
+</div>
+{% endblock %}

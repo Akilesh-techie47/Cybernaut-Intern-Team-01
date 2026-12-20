@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Access denied — EventSync{% endblock %}
+
+{% block shell %}
+{% set authed = current_user.is_authenticated %}
+{% set role = current_user.role if authed else '' %}
+{% set home_url = url_for('organizer.dashboard') if authed and role == 'organizer' else (url_for('checker.dashboard') if authed and role == 'checker' else (url_for('participant.dashboard') if authed and role == 'participant' else url_for('auth.login'))) %}
+<main class="error-page" id="main-content">
+  <a class="brand error-brand" href="{{ url_for('index') }}" aria-label="EventSync home">
+    <span class="brand-mark">{{ icon('logo', 23) }}</span>
+    <span class="brand-text">
+      <span class="brand-name">Event<span class="brand-accent">Sync</span></span>
+      <span class="brand-tag">Live Check-In</span>
+    </span>
+  </a>
+
+  <div class="error-card">
+    <div class="error-icon" aria-hidden="true">{{ icon('shield-alert', 26) }}</div>
+    <span class="eyebrow">Permission denied · 403</span>
+    <h1>Access denied</h1>
+    <p>Your account doesn't have permission to open this page. EventSync enforces role permissions on the server for every protected route and API endpoint.</p>
+    <div class="error-actions">
+      {% if authed %}
+        <a class="btn btn-primary" href="{{ home_url }}">{{ icon('dashboard', 17) }} <span>Open my workspace</span></a>
+        <a class="btn btn-outline" href="{{ url_for('index') }}">{{ icon('arrow-left', 16) }} <span>Home</span></a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('auth.login') }}">{{ icon('arrow-right', 17) }} <span>Sign In</span></a>
+        <a class="btn btn-outline" href="{{ url_for('index') }}">{{ icon('arrow-left', 16) }} <span>Home</span></a>
+      {% endif %}
+    </div>
+  </div>
+
+  <p class="error-foot">If you believe this is a mistake, sign in with the role that owns this page (organizer, checker or participant).</p>
+</main>
+{% endblock %}

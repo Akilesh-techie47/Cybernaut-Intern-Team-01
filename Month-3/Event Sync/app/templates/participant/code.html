@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Participant Code — EventSync{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>Participant Code — EventSync</h2>
+  <p>Welcome, {{ current_user.username }} (Participant)</p>
+
+  {% if participant %}
+  <div class="alert alert-info">
+    <strong>Your Code:</strong> {{ participant.participant_code }}<br/>
+    <strong>Display Name:</strong> {{ participant.display_name }}
+  </div>
+  {% else %}
+  <div class="alert alert-warning">
+    <strong>No participant code found.</strong> Your code is not linked to your account.
+  </div>
+  {% endif %}
+
+  <hr/>
+  <p>Your participant code is used for check-in. Keep it safe and do not share it publicly.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,284 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, ring, progress, result_badge, session_status, event_status, empty_state %}
+{% block title %}Organizer Command Center — EventSync{% endblock %}
+{% block breadcrumbs %}<li class="current" aria-current="page">Dashboard</li>{% endblock %}
+
+{% block content %}
+<section class="welcome rise">
+  <div>
+    <span class="eyebrow">{{ icon('sparkles', 13) }} Organizer command center</span>
+    <h1 class="welcome-title">Welcome back, <span>{{ current_user.username }}</span></h1>
+    <p class="welcome-sub">Monitor live attendance derived from persisted check-in rows, manage events and sessions, and keep every attempt auditable.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{{ url_for('organizer.audit') }}">{{ icon('history', 16) }} <span>Audit log</span></a>
+    <a class="btn btn-primary" href="{{ url_for('organizer.new_event') }}">{{ icon('plus', 16) }} <span>New event</span></a>
+  </div>
+</section>
+
+<section class="stats-grid" aria-label="Workspace totals">
+  <article class="stat-card rise rise-1">
+    <div class="stat-top">
+      <span class="stat-label">Published events</span>
+      <span class="stat-icon">{{ icon('calendar-check', 19) }}</span>
+    </div>
+    <div class="stat-value">{{ stats.published_events }}</div>
+    <div class="stat-foot">
+      <span class="stat-sub">of <strong>{{ stats.events }}</strong> total event{{ '' if stats.events == 1 else 's' }}</span>
+    </div>
+  </article>
+  <article class="stat-card rise rise-2">
+    <div class="stat-top">
+      <span class="stat-label">Open sessions</span>
+      <span class="stat-icon cyan">{{ icon('radio', 19) }}</span>
+    </div>
+    <div class="stat-value">{{ stats.open_sessions }}</div>
+    <div class="stat-foot">
+      <span class="stat-sub">of <strong>{{ stats.sessions }}</strong> session{{ '' if stats.sessions == 1 else 's' }}</span>
+    </div>
+  </article>
+  <article class="stat-card rise rise-3">
+    <div class="stat-top">
+      <span class="stat-label">Participants</span>
+      <span class="stat-icon success">{{ icon('users', 19) }}</span>
+    </div>
+    <div class="stat-value">{{ stats.participants }}</div>
+    <div class="stat-foot">
+      <span class="stat-sub">synthetic participant profiles</span>
+    </div>
+  </article>
+  <article class="stat-card rise rise-4">
+    <div class="stat-top">
+      <span class="stat-label">Accepted check-ins</span>
+      <span class="stat-icon warning">{{ icon('user-check', 19) }}</span>
+    </div>
+    <div class="stat-value">{{ stats.checkins }}</div>
+    <div class="stat-foot">
+      <span class="stat-sub">persisted check-in rows, all time</span>
+    </div>
+  </article>
+</section>
+
+<section class="bento" aria-label="Attendance insights">
+  <article class="card col-7 chart-card card-accent" aria-labelledby="chart-title">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="chart-title">{{ icon('bar-chart', 17) }} Accepted check-ins · last 7 days</h2>
+        <p class="card-sub">UTC calendar days, computed from persisted accepted check-in rows</p>
+      </div>
+      <span class="badge badge-violet">{{ week_total }} total</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-summary">
+        <span class="chart-big">{{ week_total }}</span>
+        <span class="chart-note">accepted check-ins in this 7-day window</span>
+      </div>
+      <div class="bar-chart" role="img" aria-label="Bar chart of accepted check-ins per day over the last seven UTC days. Total: {{ week_total }}.">
+        {% for day in checkins_by_day %}
+        <div class="bar-col {{ 'is-today' if loop.last }}" title="{{ day.label }} {{ day.date }}: {{ day.count }} check-in{{ '' if day.count == 1 else 's' }}">
+          <span class="bar-value">{{ day.count }}</span>
+          <div class="bar-track"><div class="bar-fill" style="--h: {{ day.height }}%"></div></div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="bar-labels" aria-hidden="true">
+        {% for day in checkins_by_day %}
+        <div class="bar-label">{{ day.label }}<small>{{ day.date }}</small></div>
+        {% endfor %}
+      </div>
+    </div>
+  </article>
+
+  <article class="card col-5 card-accent" aria-labelledby="occupancy-title">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="occupancy-title">{{ icon('activity', 17) }} Session occupancy</h2>
+        <p class="card-sub">Capacity used by active sessions</p>
+      </div>
+      <span class="badge badge-info">{{ active_cards|length }} active</span>
+    </div>
+    <div class="card-body">
+      {% if active_cards %}
+      <div class="ring-grid">
+        {% for c in active_cards %}
+        <a class="ring-card" href="{{ url_for('organizer.session_detail', session_id=c.session.id) }}" style="color: inherit;">
+          <div class="ring-wrap">
+            {{ ring(c.pct, 92, 9, c.session.title ~ ' occupancy: ' ~ c.pct ~ ' percent') }}
+            <div class="ring-center"><strong>{{ c.pct }}%</strong></div>
+          </div>
+          <div class="ring-meta">
+            <div class="ring-name">{{ c.session.title }}</div>
+            <div class="ring-sub">{{ c.checked_in }} of {{ c.capacity }} seats filled · {{ c.session.status|capitalize }}</div>
+            {{ progress(c.pct, 'error' if c.pct >= 100 else ('warning' if c.pct >= 75 else 'brand'), c.session.title ~ ' capacity used') }}
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+        {{ empty_state('calendar', 'No active sessions', 'Create an event, add a session and open it — occupancy rings and live counts will appear here.', url_for('organizer.events'), 'Go to events', 'arrow-right') }}
+      {% endif %}
+    </div>
+  </article>
+</section>
+
+<section class="bento" style="margin-top: 18px;" aria-label="Live operations">
+  <div class="col-8 stack">
+    <div class="section-head" style="margin-bottom: 0;">
+      <div>
+        <h2 class="section-title">{{ icon('wifi', 18) }} Live session monitor</h2>
+        <p class="section-desc">Counts refresh every 4 seconds from the read-only summary endpoint and never use a separate counter.</p>
+      </div>
+      <a class="card-link" href="{{ url_for('organizer.events') }}">All sessions {{ icon('arrow-right', 14) }}</a>
+    </div>
+    {% if active_cards %}
+      {% for c in active_cards %}
+      <article class="card live-session-card" data-live-summary data-session-id="{{ c.session.id }}" data-interval="4000" aria-label="Live summary for {{ c.session.title }}">
+        <div class="live-session-head">
+          <div>
+            <h3 class="live-session-title"><a href="{{ url_for('organizer.session_detail', session_id=c.session.id) }}">{{ c.session.title }}</a></h3>
+            <p class="live-session-sub">{{ c.event_name }} · {{ c.session.starts_at|fmt_date }} · {{ c.session.starts_at|fmt_time }}–{{ c.session.ends_at|fmt_time }} UTC</p>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            {{ session_status(c.session.status) }}
+            <span class="live-pill is-live" data-live-status><span class="pulse" aria-hidden="true"></span><span data-live-status-text>Live</span></span>
+          </div>
+        </div>
+        <div class="live-counts">
+          <div class="live-count">
+            <div class="live-count-label">Checked in</div>
+            <div class="live-count-value success" data-live-count>{{ c.checked_in }}</div>
+          </div>
+          <div class="live-count">
+            <div class="live-count-label">Capacity</div>
+            <div class="live-count-value" data-live-capacity>{{ c.capacity }}</div>
+          </div>
+          <div class="live-count">
+            <div class="live-count-label">Remaining</div>
+            <div class="live-count-value cyan" data-live-remaining>{{ c.remaining }}</div>
+          </div>
+        </div>
+        {{ progress(c.pct, 'error' if c.pct >= 100 else ('warning' if c.pct >= 75 else 'brand'), c.session.title ~ ' capacity used') }}
+        <div class="live-updated">
+          <span>Last updated: <strong data-live-updated>waiting for first refresh</strong></span>
+          <a class="card-link" href="{{ url_for('organizer.session_detail', session_id=c.session.id) }}">Open session {{ icon('arrow-up-right', 14) }}</a>
+        </div>
+        <div class="offline-note" data-live-banner hidden>
+          {{ icon('wifi-off', 16) }}<span data-live-banner-text>Connection interrupted — retrying. Counts shown may be stale.</span>
+        </div>
+      </article>
+      {% endfor %}
+    {% else %}
+      <div class="card">
+        {{ empty_state('wifi', 'No live sessions yet', 'Open a session from its event page to start accepting check-ins and monitoring attendance here.', url_for('organizer.events'), 'Manage events', 'calendar') }}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-4 stack">
+    <section class="card" aria-labelledby="activity-title">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="activity-title">{{ icon('history', 17) }} Recent activity</h2>
+          <p class="card-sub">Latest audit entries</p>
+        </div>
+        <a class="card-link" href="{{ url_for('organizer.audit') }}">All {{ icon('arrow-right', 14) }}</a>
+      </div>
+      <div class="card-body">
+        {% if recent_activity %}
+        <div class="activity-list">
+          {% for item in recent_activity %}
+          <div class="activity-item">
+            <span class="activity-icon {{ item.entry.result }}" aria-hidden="true">{{ icon('check-circle' if item.entry.result == 'accepted' else ('clock' if item.entry.result == 'rejected' else 'alert-triangle'), 15) }}</span>
+            <div class="activity-body">
+              <div class="activity-title" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                {{ item.entry.action.replace('_', ' ')|capitalize }} {{ result_badge(item.entry.result) }}
+              </div>
+              <div class="activity-meta">
+                <span>Actor: {{ item.actor }}</span>
+                <span>{{ item.entry.created_at|fmt_dt }}</span>
+              </div>
+              <div class="activity-meta">
+                <span>{{ item.entry.reason or 'No reason recorded' }}</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+          {{ empty_state('history', 'No audit entries yet', 'Accepted and rejected check-in attempts will be recorded here with actor, time and safe reason.') }}
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="capacity-title">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="capacity-title">{{ icon('users', 17) }} Open-seat snapshot</h2>
+          <p class="card-sub">Across sessions currently open</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="live-counts" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <div class="live-count">
+            <div class="live-count-label">Checked in</div>
+            <div class="live-count-value success">{{ stats.open_checked_in }}</div>
+          </div>
+          <div class="live-count">
+            <div class="live-count-label">Open capacity</div>
+            <div class="live-count-value cyan">{{ stats.open_capacity }}</div>
+          </div>
+        </div>
+        <div style="margin-top: 12px;">
+          {{ progress(stats.open_fill, 'warning' if stats.open_fill >= 85 else 'brand', 'Open session capacity used') }}
+          <p class="card-sub" style="margin-top: 8px;">{{ stats.open_fill }}% of open-session seats are currently filled.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section class="card col-12 card-accent" style="margin-top: 18px;" aria-labelledby="events-overview-title">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title" id="events-overview-title">{{ icon('calendar', 17) }} Events</h2>
+      <p class="card-sub">All events in the workspace</p>
+    </div>
+    <a class="card-link" href="{{ url_for('organizer.events') }}">Manage events {{ icon('arrow-right', 14) }}</a>
+  </div>
+  <div class="card-body">
+    {% if events %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Event</th>
+            <th scope="col">Status</th>
+            <th scope="col">Starts</th>
+            <th scope="col">Ends</th>
+            <th scope="col">Venue</th>
+            <th scope="col" class="num">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in events[:8] %}
+          <tr>
+            <td>
+              <a class="cell-main" href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ event.name }}</a>
+              {% if event.venue %}<span class="cell-sub">{{ event.venue }}</span>{% endif %}
+            </td>
+            <td>{{ event_status(event.status) }}</td>
+            <td class="nowrap">{{ event.starts_at|fmt_dt }}</td>
+            <td class="nowrap">{{ event.ends_at|fmt_dt }}</td>
+            <td>{{ event.venue or '—' }}</td>
+            <td class="num"><a class="card-link" href="{{ url_for('organizer.event_detail', event_id=event.id) }}">Open {{ icon('chevron-right', 14) }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state('calendar', 'No events yet', 'Create your first event to start adding sessions and accepting check-ins.', url_for('organizer.new_event'), 'Create event', 'plus') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

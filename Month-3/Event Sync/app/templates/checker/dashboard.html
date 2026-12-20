@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Checker Dashboard — EventSync{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>Checker Dashboard</h2>
+  <p>Welcome, {{ current_user.username }} (Checker)</p>
+  <p>Open sessions available for check-in:</p>
+  <ul>
+    {% for session in sessions %}
+    <li>
+      <strong>{{ session.title }}</strong> (Event: {{ session.event_id }})
+      <br/>Capacity: {{ session.capacity }} | Checked-in: {{ session.checkins.count() }}
+      <br/><a href="{{ url_for('checker.session_detail', session_id=session.id) }}" class="btn btn-sm btn-outline-primary">Check In</a>
+    </li>
+    {% endfor %}
+    {% if not sessions %}
+    <li>No open sessions found.</li>
+    {% endif %}
+  </ul>
+</div>
+{% endblock %}

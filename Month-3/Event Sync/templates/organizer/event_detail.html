@@ -1,0 +1,92 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, csrf_field, progress, event_status, session_status, session_lifecycle_actions, empty_state %}
+{% block title %}{{ event.name }} — EventSync{% endblock %}
+{% block breadcrumbs %}
+  <li><a href="{{ url_for('organizer.events') }}">Events</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">{{ event.name|truncate(40, true) }}</li>
+{% endblock %}
+
+{% block content %}
+<section class="card detail-hero card-accent rise" aria-labelledby="event-title">
+  <div class="detail-hero-top">
+    <div style="min-width: 0;">
+      <span class="eyebrow">{{ icon('calendar', 13) }} Event overview</span>
+      <h1 id="event-title">{{ event.name }}</h1>
+      <p class="detail-hero-desc">{{ event.description or 'No description has been added for this event yet.' }}</p>
+      <div class="detail-meta-row">
+        <span>{{ event_status(event.status) }}</span>
+        <span>{{ icon('clock', 15) }} {{ event.starts_at|fmt_dt }} → {{ event.ends_at|fmt_dt }}</span>
+        <span>{{ icon('map-pin', 15) }} {{ event.venue or 'Venue not set' }}</span>
+        <span>{{ icon('user', 15) }} Created by {{ event.creator.username if event.creator else 'System' }}</span>
+      </div>
+    </div>
+    <div class="detail-actions">
+      <a class="btn btn-outline" href="{{ url_for('organizer.edit_event', event_id=event.id) }}">{{ icon('pencil', 15) }} <span>Edit event</span></a>
+      <a class="btn btn-primary" href="{{ url_for('organizer.new_session', event_id=event.id) }}">{{ icon('plus', 15) }} <span>Add session</span></a>
+      <form method="POST" action="{{ url_for('organizer.toggle_event_status', event_id=event.id) }}"
+            {% if event.status == 'published' %}data-confirm="Cancel this event? Sessions and existing check-in records are preserved, and you can publish the event again later." data-confirm-title="Cancel this event?"{% endif %}>
+        {{ csrf_field() }}
+        {% if event.status == 'published' %}
+          <button type="submit" class="btn btn-danger">{{ icon('x-circle', 15) }} <span>Cancel event</span></button>
+        {% else %}
+          <button type="submit" class="btn btn-success">{{ icon('check-circle', 15) }} <span>Publish event</span></button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+  <div class="mini-stats">
+    <div class="mini-stat"><strong>{{ totals.sessions }}</strong><span>Session{{ '' if totals.sessions == 1 else 's' }}</span></div>
+    <div class="mini-stat"><strong>{{ totals.open }}</strong><span>Open now</span></div>
+    <div class="mini-stat"><strong>{{ totals.capacity }}</strong><span>Total capacity</span></div>
+    <div class="mini-stat"><strong>{{ totals.checked_in }}</strong><span>Checked in</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="sessions-title" style="margin-top: 22px;">
+  <div class="section-head">
+    <div>
+      <h2 class="section-title" id="sessions-title">{{ icon('list', 18) }} Sessions</h2>
+      <p class="section-desc">Attendance counts are derived from persisted accepted check-in rows for each session.</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('organizer.new_session', event_id=event.id) }}">{{ icon('plus', 15) }} Add session</a>
+  </div>
+
+  {% if session_cards %}
+  <div class="session-list">
+    {% for c in session_cards %}
+    <article class="session-row">
+      <div class="session-row-main">
+        <div class="session-row-top">
+          <a class="session-row-title" href="{{ url_for('organizer.session_detail', session_id=c.session.id) }}">{{ c.session.title }}</a>
+          {{ session_status(c.session.status) }}
+        </div>
+        <div class="session-row-meta">
+          <span>{{ icon('clock', 13) }} {{ c.session.starts_at|fmt_dt }} → {{ c.session.ends_at|fmt_time }} UTC</span>
+          <span>{{ icon('users', 13) }} Capacity {{ c.capacity }}</span>
+        </div>
+        {% if c.session.description %}
+          <p class="card-sub" style="margin-top: 6px;">{{ c.session.description }}</p>
+        {% endif %}
+      </div>
+      <div class="session-row-side">
+        <div class="occupancy-line"><span>Checked in</span><strong>{{ c.checked_in }} / {{ c.capacity }}</strong></div>
+        {{ progress(c.pct, 'error' if c.checked_in >= c.capacity else ('warning' if c.pct >= 75 else 'brand'), c.session.title ~ ' capacity used') }}
+        <div class="occupancy-line"><span>Remaining</span><strong>{{ c.remaining }} seat{{ '' if c.remaining == 1 else 's' }}</strong></div>
+      </div>
+      <div class="session-row-actions">
+        <a class="btn btn-outline btn-sm" href="{{ url_for('organizer.session_detail', session_id=c.session.id) }}">{{ icon('eye', 14) }} <span>Open</span></a>
+        {{ session_lifecycle_actions(c.session, c.next_statuses, true) }}
+        <a class="icon-btn sm" href="{{ url_for('organizer.edit_session', session_id=c.session.id) }}" aria-label="Edit {{ c.session.title }}" data-tooltip="Edit session">{{ icon('pencil', 15) }}</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card">
+    {{ empty_state('calendar', 'No sessions yet', 'Add the first session to this event, set its capacity and time window, then open it for check-ins.', url_for('organizer.new_session', event_id=event.id), 'Add first session', 'plus') }}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

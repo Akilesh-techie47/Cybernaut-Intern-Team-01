@@ -1,0 +1,89 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, csrf_field %}
+{% block title %}New Session — {{ event.name }} — EventSync{% endblock %}
+{% block breadcrumbs %}
+  <li><a href="{{ url_for('organizer.events') }}">Events</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li><a href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ event.name|truncate(28, true) }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">New session</li>
+{% endblock %}
+{% set fd = form_data if form_data else {} %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('calendar-check', 13) }} Add session</span>
+    <h1 class="page-title">New session</h1>
+    <p class="page-sub">Creating a session for <strong style="color: var(--text);">{{ event.name }}</strong>. New sessions start as <strong style="color: var(--text);">scheduled</strong>.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ icon('arrow-left', 16) }} <span>Back to event</span></a>
+  </div>
+</div>
+
+<div class="form-layout">
+  <form class="card form-card" method="POST" action="{{ url_for('organizer.new_session', event_id=event.id) }}" data-loading-form>
+    {{ csrf_field() }}
+    <h2 class="form-section-title">{{ icon('calendar', 17) }} Session details</h2>
+    <div class="form-grid">
+      <div class="field span-2">
+        <label class="field-label" for="title">Session title <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="text" id="title" name="title" value="{{ fd.get('title', '') }}" maxlength="120" placeholder="e.g. Intro to Python" autocomplete="off" required>
+        <p class="field-hint">Must be unique within this event.</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="capacity">Capacity <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="number" id="capacity" name="capacity" value="{{ fd.get('capacity', '') }}" min="1" step="1" placeholder="e.g. 30" inputmode="numeric" required>
+        <p class="field-hint">Positive whole number of seats.</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="starts_at">Starts at <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="datetime-local" id="starts_at" name="starts_at" value="{{ fd.get('starts_at', '') }}" required>
+        <p class="field-hint">Stored in UTC.</p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="ends_at">Ends at <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" type="datetime-local" id="ends_at" name="ends_at" value="{{ fd.get('ends_at', '') }}" required>
+        <p class="field-hint">Must be after the start time.</p>
+      </div>
+      <div class="field span-2">
+        <label class="field-label" for="description">Description</label>
+        <textarea class="textarea" id="description" name="description" maxlength="1000" placeholder="Optional short description for this session.">{{ fd.get('description', '') }}</textarea>
+      </div>
+    </div>
+    <div class="form-actions" style="margin-top: 20px;">
+      <a class="btn btn-ghost" href="{{ url_for('organizer.event_detail', event_id=event.id) }}">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="btn-icon-default">{{ icon('check', 16) }}</span>
+        <span>Create session</span>
+      </button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <div class="card card-pad">
+      <h2 class="card-title" style="font-size: 14px;">{{ icon('calendar', 16) }} Parent event</h2>
+      <p class="card-sub" style="margin-top: 6px;"><strong style="color: var(--text);">{{ event.name }}</strong></p>
+      <div class="detail-meta-row" style="margin-top: 12px; gap: 6px 14px; font-size: 12.5px;">
+        <span>{{ icon('clock', 14) }} {{ event.starts_at|fmt_dt }} → {{ event.ends_at|fmt_dt }}</span>
+        {% if event.venue %}<span>{{ icon('map-pin', 14) }} {{ event.venue }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="form-tip">
+      <h3>{{ icon('shield-check', 15) }} Server-side validation</h3>
+      <ul>
+        <li>Title, capacity and both timestamps are required.</li>
+        <li>Capacity must be a positive whole number.</li>
+        <li>The end time must be later than the start time.</li>
+        <li>Session titles must be unique within the same event.</li>
+      </ul>
+    </div>
+    <div class="form-tip">
+      <h3>{{ icon('info', 15) }} Check-in rules</h3>
+      <p>Check-ins are only accepted while a session is <strong>open</strong>, within its check-in window, and while seats remain. Closing a session never deletes existing check-ins.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

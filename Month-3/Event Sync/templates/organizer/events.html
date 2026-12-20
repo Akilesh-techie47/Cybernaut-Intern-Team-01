@@ -1,0 +1,89 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, progress, event_status, empty_state %}
+{% block title %}Events &amp; Sessions — EventSync{% endblock %}
+{% block breadcrumbs %}<li class="current" aria-current="page">Events &amp; Sessions</li>{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('calendar', 13) }} Organizer workspace</span>
+    <h1 class="page-title">Events &amp; sessions</h1>
+    <p class="page-sub">Create events, add sessions with positive capacities, and monitor attendance totals derived from persisted check-ins.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{{ url_for('organizer.new_event') }}">{{ icon('plus', 16) }} <span>New event</span></a>
+  </div>
+</div>
+
+<form class="filter-bar" method="GET" action="{{ url_for('organizer.events') }}" role="search">
+  <div class="filter-field">
+    <label for="event-search">Search events</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true">{{ icon('search', 16) }}</span>
+      <input class="input" type="search" id="event-search" name="q" value="{{ q }}" placeholder="Name, venue or description" autocomplete="off">
+    </div>
+  </div>
+  <div class="filter-field narrow">
+    <label for="event-status">Status</label>
+    <select class="select" id="event-status" name="status">
+      <option value="">All statuses</option>
+      <option value="draft" {{ 'selected' if status == 'draft' }}>Draft</option>
+      <option value="published" {{ 'selected' if status == 'published' }}>Published</option>
+      <option value="completed" {{ 'selected' if status == 'completed' }}>Completed</option>
+      <option value="cancelled" {{ 'selected' if status == 'cancelled' }}>Cancelled</option>
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button type="submit" class="btn btn-primary">{{ icon('filter', 15) }} <span>Filter</span></button>
+    {% if q or status %}
+      <a class="btn btn-ghost" href="{{ url_for('organizer.events') }}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+<p class="filter-summary">
+  Showing <strong>{{ event_cards|length }}</strong> event{{ '' if event_cards|length == 1 else 's' }}{% if q %} matching “{{ q }}”{% endif %}{% if status %} with status <strong>{{ status }}</strong>{% endif %}.
+</p>
+
+{% if event_cards %}
+<div class="event-grid">
+  {% for c in event_cards %}
+  {% set event = c.event %}
+  <article class="event-card rise">
+    <div class="event-card-head">
+      <h3><a href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ event.name }}</a></h3>
+      {{ event_status(event.status) }}
+    </div>
+    {% if event.description %}
+      <p class="event-desc">{{ event.description }}</p>
+    {% endif %}
+    <div class="event-meta">
+      <span>{{ icon('clock', 13) }} {{ event.starts_at|fmt_dt }} → {{ event.ends_at|fmt_dt }}</span>
+      {% if event.venue %}<span>{{ icon('map-pin', 13) }} {{ event.venue }}</span>{% endif %}
+    </div>
+    <div class="event-stats">
+      <div class="event-stat"><strong>{{ c.session_count }}</strong><span>Session{{ '' if c.session_count == 1 else 's' }}</span></div>
+      <div class="event-stat"><strong>{{ c.open_count }}</strong><span>Open</span></div>
+      <div class="event-stat"><strong>{{ c.checked_in }}/{{ c.capacity }}</strong><span>Seats filled</span></div>
+    </div>
+    <div style="margin-top: 12px;">
+      {{ progress(c.pct, 'error' if c.pct >= 100 else ('warning' if c.pct >= 75 else 'brand'), event.name ~ ' capacity used') }}
+    </div>
+    <div class="event-card-foot">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ icon('eye', 15) }} <span>View</span></a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('organizer.new_session', event_id=event.id) }}">{{ icon('plus', 15) }} <span>Add session</span></a>
+      <a class="icon-btn sm" href="{{ url_for('organizer.edit_event', event_id=event.id) }}" aria-label="Edit {{ event.name }}" data-tooltip="Edit event">{{ icon('pencil', 15) }}</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  {% if q or status %}
+    {{ empty_state('search', 'No events match your filters', 'Try a different search term or clear the status filter to see all events.', url_for('organizer.events'), 'Clear filters', 'refresh-cw') }}
+  {% else %}
+    {{ empty_state('calendar', 'No events yet', 'Create your first event to start adding sessions and accepting check-ins.', url_for('organizer.new_event'), 'Create event', 'plus') }}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

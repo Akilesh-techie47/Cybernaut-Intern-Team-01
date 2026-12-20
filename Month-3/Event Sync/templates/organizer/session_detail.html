@@ -1,0 +1,160 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, ring, progress, session_status, session_lifecycle_actions, empty_state %}
+{% block title %}{{ session.title }} — EventSync{% endblock %}
+{% block breadcrumbs %}
+  <li><a href="{{ url_for('organizer.events') }}">Events</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li><a href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ event.name|truncate(26, true) }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">{{ session.title|truncate(28, true) }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="terminal-head">
+  <div style="min-width: 0;">
+    <a class="card-link" style="margin-bottom: 8px;" href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ icon('arrow-left', 14) }} Back to {{ event.name }}</a>
+    <span class="eyebrow" style="display: flex;">{{ icon('activity', 13) }} Session monitoring</span>
+    <h1>{{ session.title }}</h1>
+    <div class="terminal-head-meta">
+      <span>{{ session_status(session.status) }}</span>
+      <span>{{ icon('calendar', 14) }} {{ event.name }}</span>
+      <span>{{ icon('clock', 14) }} {{ session.starts_at|fmt_dt }} → {{ session.ends_at|fmt_time }} UTC</span>
+      <span>{{ icon('users', 14) }} Capacity {{ session.capacity }}</span>
+    </div>
+  </div>
+  <div class="page-actions session-page-actions">
+    <a class="btn btn-outline" href="{{ url_for('organizer.edit_session', session_id=session.id) }}">{{ icon('pencil', 15) }} <span>Edit session</span></a>
+    {{ session_lifecycle_actions(session, next_statuses) }}
+  </div>
+</div>
+
+<div class="terminal-grid">
+  <section class="card live-card card-accent" data-live-summary data-session-id="{{ session.id }}" data-interval="4000" aria-labelledby="live-title">
+    <div class="live-card-head">
+      <h2 id="live-title">{{ icon('activity', 17) }} Live attendance</h2>
+      <span class="live-pill is-live" data-live-status><span class="pulse" aria-hidden="true"></span><span data-live-status-text>Live</span></span>
+    </div>
+
+    <div class="occupancy-main">
+      <div class="occupancy-ring ring-wrap">
+        {{ ring(card.pct, 132, 10, session.title ~ ' occupancy: ' ~ card.pct ~ ' percent') }}
+        <div class="ring-center"><strong data-live-pct>{{ card.pct }}%</strong><small>filled</small></div>
+      </div>
+      <div class="occupancy-numbers">
+        <div class="occupancy-number"><span>Checked in</span><strong class="cyan" data-live-count>{{ card.checked_in }}</strong></div>
+        <div class="occupancy-number"><span>Remaining seats</span><strong data-live-remaining>{{ card.remaining }}</strong></div>
+        <div class="occupancy-number"><span>Capacity</span><strong data-live-capacity>{{ card.capacity }}</strong></div>
+      </div>
+    </div>
+
+    {{ progress(card.pct, 'error' if card.full else ('warning' if card.pct >= 75 else 'brand'), session.title ~ ' capacity used') }}
+
+    <div class="live-updated">
+      <span>Last updated: <strong data-live-updated>waiting for first refresh</strong></span>
+      <span>Polls every 4s</span>
+    </div>
+
+    <div class="offline-note" data-live-banner hidden>
+      {{ icon('wifi-off', 16) }}<span data-live-banner-text>Connection interrupted — retrying. Counts shown may be stale until the next successful refresh.</span>
+    </div>
+    <div class="offline-note" data-live-full hidden style="background: var(--tone-warning-bg); border-color: rgba(245, 158, 11, 0.32); color: var(--tone-warning-fg);">
+      {{ icon('users', 16) }}<span>This session has reached maximum capacity — new check-ins will be rejected until capacity changes.</span>
+    </div>
+
+    <div>
+      <div class="section-head" style="margin-bottom: 4px;">
+        <div>
+          <h3 class="section-title" style="font-size: 14px;">{{ icon('user-check', 16) }} Latest accepted check-ins</h3>
+          <p class="section-desc">Updated live from persisted check-in rows.</p>
+        </div>
+      </div>
+      <div class="recent-list" data-live-latest aria-live="polite">
+        {% for c in checkins[:8] %}
+        <div class="recent-item">
+          <span class="recent-index">{{ '%02d'|format(loop.index) }}</span>
+          <span class="recent-name">{{ c.participant_obj.display_name if c.participant_obj else 'Unknown participant' }}</span>
+          <span class="recent-meta">{{ c.checked_in_at|fmt_time }} UTC</span>
+        </div>
+        {% else %}
+        <div class="recent-empty">No check-ins yet. Accepted check-ins will appear here automatically.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <aside class="stack">
+    <section class="card card-pad" aria-labelledby="session-details-title">
+      <h2 class="card-title" id="session-details-title">{{ icon('info', 17) }} Session details</h2>
+      <p class="card-sub" style="margin-top: 8px; line-height: 1.55;">{{ session.description or 'No description has been added for this session.' }}</p>
+      <hr class="divider">
+      <div class="stack" style="gap: 10px;">
+        <div class="row-between"><span class="card-sub">Status</span>{{ session_status(session.status) }}</div>
+        <div class="row-between"><span class="card-sub">Event</span><a class="card-link" href="{{ url_for('organizer.event_detail', event_id=event.id) }}">{{ event.name|truncate(28, true) }}</a></div>
+        <div class="row-between"><span class="card-sub">Starts</span><span class="mono" style="font-size: 12px; color: var(--text-2);">{{ session.starts_at|fmt_dt }}</span></div>
+        <div class="row-between"><span class="card-sub">Ends</span><span class="mono" style="font-size: 12px; color: var(--text-2);">{{ session.ends_at|fmt_dt }}</span></div>
+      </div>
+      <hr class="divider">
+       <p class="card-sub" style="line-height: 1.55;">Only an <strong style="color: var(--text-2);">open</strong> session inside its check-in window accepts check-ins. The checker terminal enforces token validity, duplicate protection and capacity on the server.</p>
+       {% if next_statuses %}
+       <div class="status-panel">
+         <span class="status-panel-label">Lifecycle controls</span>
+         {{ session_lifecycle_actions(session, next_statuses, true) }}
+       </div>
+       {% else %}
+       <div class="status-panel status-panel-terminal">
+         <span class="status-panel-label">Lifecycle complete</span>
+         <p>This cancelled session is terminal. Historical check-ins remain unchanged.</p>
+       </div>
+       {% endif %}
+     </section>
+
+    <div class="form-tip">
+      <h3>{{ icon('shield-check', 15) }} Count provenance</h3>
+      <p>Every number on this page is derived from accepted rows in the check-ins table. There is no separately incremented counter that can drift out of sync.</p>
+    </div>
+  </aside>
+</div>
+
+<section class="card" style="margin-top: 18px;" aria-labelledby="roster-title">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title" id="roster-title">{{ icon('users', 17) }} Checked-in participants</h2>
+      <p class="card-sub">All accepted check-ins for this session, newest first</p>
+    </div>
+    <span class="badge badge-success">{{ checkins|length }} accepted</span>
+  </div>
+  <div class="card-body">
+    {% if checkins %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Participant</th>
+            <th scope="col">Checked in at (UTC)</th>
+            <th scope="col">Recorded by</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in checkins %}
+          <tr>
+            <td class="mono">{{ '%02d'|format(loop.index) }}</td>
+            <td>
+              <span class="cell-main">{{ c.participant_obj.display_name if c.participant_obj else 'Unknown participant' }}</span>
+              <span class="cell-sub">Participant #{{ c.participant_id }}</span>
+            </td>
+            <td class="nowrap">{{ c.checked_in_at|fmt_dt }}</td>
+            <td>{{ c.checked_in_by_user.username if c.checked_in_by_user else 'System' }}</td>
+            <td><span class="badge badge-success"><span class="dot"></span>{{ c.status|capitalize }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state('users', 'No check-ins yet', 'A checker can record the first check-in from the checker terminal using a valid, unexpired participant code.') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

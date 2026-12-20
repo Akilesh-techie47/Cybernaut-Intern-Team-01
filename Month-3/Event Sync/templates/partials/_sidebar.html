@@ -1,0 +1,84 @@
+{% from "_macros.html" import icon, csrf_field %}
+{% set ep = request.endpoint or '' %}
+{% set role = current_user.role if current_user.is_authenticated else '' %}
+{% set home_url = url_for('organizer.dashboard') if role == 'organizer' else (url_for('checker.dashboard') if role == 'checker' else url_for('participant.dashboard')) %}
+<aside class="sidebar" id="app-sidebar" aria-label="Workspace navigation">
+  <div class="sidebar-head">
+    <a class="brand" href="{{ home_url }}" aria-label="EventSync home">
+      <span class="brand-mark">{{ icon('logo', 23) }}</span>
+      <span class="brand-text">
+        <span class="brand-name">Event<span class="brand-accent">Sync</span></span>
+        <span class="brand-tag">Live Check-In</span>
+      </span>
+    </a>
+    <button type="button" class="icon-btn sm bare sidebar-close" data-sidebar-close aria-label="Close navigation menu">
+      {{ icon('x', 18) }}
+    </button>
+  </div>
+
+  <div class="sidebar-role">
+    <div class="role-pill" title="Signed in role">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="role-pill-text">Signed in as <strong>{{ role|capitalize }}</strong></span>
+    </div>
+  </div>
+
+  <nav class="side-nav" aria-label="Primary">
+    {% if role == 'organizer' %}
+      <span class="side-label">Command center</span>
+      <a class="side-link {{ 'active' if ep == 'organizer.dashboard' }}" href="{{ url_for('organizer.dashboard') }}" {% if ep == 'organizer.dashboard' %}aria-current="page"{% endif %}>
+        {{ icon('dashboard', 18) }}<span class="side-link-text">Dashboard</span>
+      </a>
+      <a class="side-link {{ 'active' if ep in ['organizer.events', 'organizer.new_event', 'organizer.event_detail', 'organizer.edit_event', 'organizer.new_session', 'organizer.session_detail', 'organizer.edit_session'] }}" href="{{ url_for('organizer.events') }}" {% if ep in ['organizer.events', 'organizer.new_event', 'organizer.event_detail', 'organizer.edit_event', 'organizer.new_session', 'organizer.session_detail', 'organizer.edit_session'] %}aria-current="page"{% endif %}>
+        {{ icon('calendar', 18) }}<span class="side-link-text">Events &amp; Sessions</span>
+      </a>
+      <span class="side-label">People &amp; integrity</span>
+      <a class="side-link {{ 'active' if ep == 'organizer.participants' }}" href="{{ url_for('organizer.participants') }}" {% if ep == 'organizer.participants' %}aria-current="page"{% endif %}>
+        {{ icon('users', 18) }}<span class="side-link-text">Participants</span>
+      </a>
+      <a class="side-link {{ 'active' if ep == 'organizer.audit' }}" href="{{ url_for('organizer.audit') }}" {% if ep == 'organizer.audit' %}aria-current="page"{% endif %}>
+        {{ icon('history', 18) }}<span class="side-link-text">Audit Log</span>
+      </a>
+      <div class="side-nav-hint">
+        <strong>Server-derived counts</strong>
+        Attendance is always calculated from persisted check-in rows — never from a separate counter.
+      </div>
+    {% elif role == 'checker' %}
+      <span class="side-label">Operations</span>
+      <a class="side-link {{ 'active' if ep in ['checker.dashboard', 'checker.session_detail'] }}" href="{{ url_for('checker.dashboard') }}" {% if ep in ['checker.dashboard', 'checker.session_detail'] %}aria-current="page"{% endif %}>
+        {{ icon('scan-line', 18) }}<span class="side-link-text">Check-in Terminal</span>
+      </a>
+      <div class="side-nav-hint">
+        <strong>Duplicate scans are blocked</strong>
+        A database unique constraint allows one accepted check-in per participant, per session.
+      </div>
+    {% elif role == 'participant' %}
+      <span class="side-label">My pass</span>
+      <a class="side-link {{ 'active' if ep == 'participant.dashboard' }}" href="{{ url_for('participant.dashboard') }}" {% if ep == 'participant.dashboard' %}aria-current="page"{% endif %}>
+        {{ icon('ticket', 18) }}<span class="side-link-text">My Pass</span>
+      </a>
+      <a class="side-link {{ 'active' if ep == 'participant.code_page' }}" href="{{ url_for('participant.code_page') }}" {% if ep == 'participant.code_page' %}aria-current="page"{% endif %}>
+        {{ icon('key', 18) }}<span class="side-link-text">Access Code</span>
+      </a>
+      <div class="side-nav-hint">
+        <strong>Codes can expire</strong>
+        Show your code to a checker. If it has expired or been revoked, ask the organizer for a fresh one.
+      </div>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-foot">
+    <button type="button" class="side-theme" data-theme-toggle aria-pressed="false" aria-label="Switch theme" data-tooltip="Switch theme" data-tooltip-pos="right">
+      {{ icon('moon', 17, 'theme-icon-dark') }}
+      {{ icon('sun', 17, 'theme-icon-light') }}
+      <span data-theme-label>Dark mode</span>
+    </button>
+    <div class="side-user">
+      <span class="avatar" aria-hidden="true">{{ current_user.username|initials }}</span>
+      <span class="side-user-meta">
+        <span class="side-user-name">{{ current_user.username }}</span>
+        <span class="side-user-role">{{ role }}</span>
+      </span>
+    </div>
+  </div>
+</aside>

@@ -1,0 +1,216 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import icon, token_badge, session_status, event_status, empty_state %}
+{% block title %}My Pass — EventSync{% endblock %}
+{% block breadcrumbs %}<li class="current" aria-current="page">My pass</li>{% endblock %}
+
+{% block content %}
+<div class="pass-page">
+  {% if not participant %}
+  <section class="card card-accent rise" aria-labelledby="no-profile-title">
+    {{ empty_state('ticket', 'No participant profile linked', 'Your login account is not linked to a participant record yet. Ask the organizer to link your account, or sign in with a seeded participant account such as participant_demo_01.') }}
+  </section>
+  {% else %}
+  <div class="pass-greeting rise">
+    <span class="eyebrow">{{ icon('ticket', 13) }} Participant workspace</span>
+    <h1>Welcome, {{ participant.display_name }}</h1>
+    <p>Your digital pass, available sessions and personal attendance history — one place, derived from persisted check-in records.</p>
+  </div>
+
+  <div class="pass-layout">
+    <section class="pass-card rise" aria-label="Digital participant pass">
+      <div class="pass-inner">
+        <div class="pass-top">
+          <div style="display: flex; align-items: center; gap: 11px;">
+            <span class="brand-mark" style="width: 38px; height: 38px; border-radius: 12px;">{{ icon('logo', 21) }}</span>
+            <div>
+              <div class="pass-brand">Event<span style="color: #67E8F9;">Sync</span></div>
+              <div class="pass-type">Digital check-in pass</div>
+            </div>
+          </div>
+          <span class="pass-status">{{ token_badge(token_state) }}</span>
+        </div>
+
+        <div class="pass-event-label">{{ 'Featured event' if featured_event else 'Workshop pass' }}</div>
+        <div class="pass-event-name">{{ featured_event.name if featured_event else 'EventSync Workshop' }}</div>
+        {% if featured_event and featured_event.venue %}
+          <div class="pass-validity" style="margin-top: 8px;">{{ icon('map-pin', 14) }} <span>{{ featured_event.venue }}</span></div>
+        {% endif %}
+
+        <div class="pass-holder">
+          <div>
+            <div class="pass-holder-label">Pass holder</div>
+            <div class="pass-holder-name">{{ participant.display_name }}</div>
+          </div>
+          <div style="text-align: right;">
+            <div class="pass-holder-label">Participant</div>
+            <div class="pass-holder-name" style="font-family: var(--font-mono); font-size: 13px;">#{{ '%04d'|format(participant.id) }}</div>
+          </div>
+        </div>
+
+        <div class="pass-code-block">
+          <div class="pass-code-label">
+            <span>{{ icon('key', 13) }} Short-lived check-in code</span>
+            {{ token_badge(token_state) }}
+          </div>
+          <div class="pass-code-row">
+            <span class="pass-code" id="pass-code">{{ participant.participant_code }}</span>
+            <button type="button" class="pass-copy" data-copy-target="#pass-code" aria-label="Copy participant code {{ participant.participant_code }}">
+              {{ icon('copy', 15) }} <span data-copy-label>Copy code</span>
+            </button>
+          </div>
+          <div class="pass-validity">
+            {% if token_state == 'valid' %}
+              {{ icon('shield-check', 14) }} <span>The code is valid until {{ token.expires_at|fmt_dt }}.</span>
+            {% elif token_state == 'expired' %}
+              {{ icon('clock', 14) }} <span>This code expired on {{ token.expires_at|fmt_dt }}. Ask the organizer for a fresh code.</span>
+            {% elif token_state == 'revoked' %}
+              {{ icon('shield-off', 14) }} <span>This code was revoked and can no longer be used. Ask the organizer for a fresh code.</span>
+            {% else %}
+              {{ icon('alert-circle', 14) }} <span>No active check-in token is attached to this pass yet. Ask the organizer to issue a fresh code.</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="pass-stripe" aria-hidden="true"></div>
+        <div class="pass-foot">
+          <span>Present this code to a checker at the session desk.</span>
+          <span class="mono">EVENTSYNC · PASS</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="pass-side">
+      <section class="card attendance-card rise rise-1" aria-labelledby="attendance-title">
+        <div class="row-between">
+          <h2 class="card-title" id="attendance-title" style="font-size: 14px;">{{ icon('clipboard-check', 17) }} Your attendance</h2>
+          {% if checkin_history %}
+            <span class="badge badge-success"><span class="dot"></span>{{ checkin_history|length }} checked in</span>
+          {% elif checked_in %}
+            <span class="badge badge-success"><span class="dot"></span>Checked in</span>
+          {% else %}
+            <span class="badge badge-neutral"><span class="dot"></span>Not checked in yet</span>
+          {% endif %}
+        </div>
+        <div class="attendance-steps">
+          <div class="attend-step {{ 'done' if token_state == 'valid' else 'current' }}">
+            <span class="attend-dot">{% if token_state == 'valid' %}{{ icon('check', 14) }}{% else %}1{% endif %}</span>
+            <div class="attend-body">
+              <strong>Hold a valid code</strong>
+              <span>{% if token_state == 'valid' %}Your code is active and unexpired.{% else %}No usable token right now — ask the organizer for a fresh code.{% endif %}</span>
+            </div>
+          </div>
+          <div class="attend-step {{ 'done' if checkin_history else ('current' if token_state == 'valid') }}">
+            <span class="attend-dot">{% if checkin_history %}{{ icon('check', 14) }}{% else %}2{% endif %}</span>
+            <div class="attend-body">
+              <strong>Show it to a checker</strong>
+              <span>A checker enters your code at the open session's terminal.</span>
+            </div>
+          </div>
+          <div class="attend-step {{ 'done' if checkin_history }}">
+            <span class="attend-dot">{% if checkin_history %}{{ icon('check', 14) }}{% else %}3{% endif %}</span>
+            <div class="attend-body">
+              <strong>You're counted once</strong>
+              <span>{% if checkin_history %}Recorded in {{ session_title or 'your session' }}{% if checkin_history|length > 1 %} and {{ checkin_history|length - 1 }} more{% endif %}.{% else %}Accepted check-ins appear in your history instantly and cannot be duplicated.{% endif %}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card attendance-card rise rise-2" aria-labelledby="available-title">
+        <div class="row-between">
+          <h2 class="card-title" id="available-title" style="font-size: 14px;">{{ icon('calendar', 17) }} Available sessions</h2>
+          <span class="badge badge-info">{{ sessions|length }}</span>
+        </div>
+        <p class="card-sub" style="margin-top: 5px;">Sessions belonging to published events, flagged with your own check-in status.</p>
+        {% if sessions %}
+        <div class="session-tile-list">
+          {% for item in sessions %}
+          {% set s = item.session %}
+          <div class="session-tile">
+            <div class="session-tile-head">
+              <div style="min-width: 0;">
+                <div class="session-tile-title">{{ s.title }}</div>
+                <div class="session-tile-event">{{ item.event.name if item.event else 'Event' }}</div>
+              </div>
+              {% if item.attended %}
+                <span class="badge badge-success"><span class="dot"></span>Checked in</span>
+              {% else %}
+                {{ session_status(s.status) }}
+              {% endif %}
+            </div>
+            <div class="session-tile-meta">
+              <span>{{ icon('clock', 12) }} {{ s.starts_at|fmt_dt }} → {{ s.ends_at|fmt_time }} UTC</span>
+              {% if item.event and item.event.venue %}<span>{{ icon('map-pin', 12) }} {{ item.event.venue }}</span>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+          <div class="recent-empty">No published sessions are open or scheduled right now. Check back once the organizer publishes one.</div>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="full-span stack">
+      <section class="card" aria-labelledby="history-title">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="history-title">{{ icon('history', 17) }} Your check-in history</h2>
+            <p class="card-sub">Accepted check-ins linked to your participant record, newest first</p>
+          </div>
+          <span class="badge badge-success">{{ checkin_history|length }} record{{ '' if checkin_history|length == 1 else 's' }}</span>
+        </div>
+        <div class="card-body">
+          {% if checkin_history %}
+          <div class="history-list">
+            {% for item in checkin_history %}
+            <div class="history-row">
+              <div class="history-main">
+                <div class="history-title">{{ item.session_title }}</div>
+                <div class="history-sub">{{ item.event_name }} · recorded by {{ item.checkin.checked_in_by_user.username if item.checkin.checked_in_by_user else 'System' }}</div>
+              </div>
+              <span class="history-time">{{ item.checkin.checked_in_at|fmt_dt }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+            <div class="recent-empty">No accepted check-ins yet. Once a checker verifies your code at a session, the record and timestamp will appear here.</div>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="events-title">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="events-title">{{ icon('calendar-check', 17) }} Published events</h2>
+            <p class="card-sub">Events currently visible to participants</p>
+          </div>
+          <span class="badge badge-violet">{{ events|length }} event{{ '' if events|length == 1 else 's' }}</span>
+        </div>
+        <div class="card-body">
+          {% if events %}
+          <div class="history-list">
+            {% for event in events %}
+            <div class="history-row">
+              <div class="history-main">
+                <div class="history-title">{{ event.name }}</div>
+                <div class="history-sub">{{ event.venue or 'Venue not set' }} · {{ event.starts_at|fmt_date }}</div>
+              </div>
+              {{ event_status(event.status) }}
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+            <div class="recent-empty">No events have been published yet. Published events will be listed here.</div>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <p class="error-foot" style="text-align: center; margin-top: 18px;">
+    Code shown only to you and organizers at the check-in desk. Never share passwords — seeded accounts are for local demonstration only.
+  </p>
+  {% endif %}
+</div>
+{% endblock %}
