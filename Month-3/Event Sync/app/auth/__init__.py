@@ -4,7 +4,7 @@ EventSync — Auth Blueprint.
 Handles login, logout, and access-denied routes.
 """
 
-from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
+from flask import Blueprint, current_app, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_user, logout_user, login_required, current_user
 from app import db
 from app.models import User
@@ -44,7 +44,12 @@ def login():
             # Generic failure message - don't reveal if user exists
             flash('Invalid username or password.', 'danger')
 
-    return render_template('auth/login.html', form=form, current_user=current_user)
+    return render_template(
+        'auth/login.html',
+        form=form,
+        current_user=current_user,
+        show_demo_hints=current_app.config.get('SHOW_DEMO_HINTS', True),
+    )
 
 
 @auth.route('/logout', methods=['POST'])

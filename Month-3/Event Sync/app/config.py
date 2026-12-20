@@ -48,6 +48,10 @@ class Config:
     CHECKIN_TOKEN_EXPIRY_HOURS = 24
     # Session check-in window (minutes) - how long after session starts can participants check in
     CHECKIN_WINDOW_MINUTES = 15
+    # Presentation flag: local demo-credential hints on the login page are
+    # only meaningful in development/testing. Production hides them (they
+    # would mislead reviewers with credentials that do not exist there).
+    SHOW_DEMO_HINTS = True
 
 
 class DevelopmentConfig(Config):
@@ -85,6 +89,9 @@ class ProductionConfig(Config):
     DEBUG = False
     TESTING = False
     PROPAGATE_EXCEPTIONS = False
+
+    # Hide local demo-credential hints on the deployed login page.
+    SHOW_DEMO_HINTS = False
 
     # SECRET_KEY and SQLALCHEMY_DATABASE_URI are intentionally NOT set here:
     # they are loaded from the environment at application creation time (see

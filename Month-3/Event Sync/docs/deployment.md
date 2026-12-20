@@ -33,9 +33,11 @@ No development secret or implicit database path is ever substituted.
 |---|---|---|
 | `EVENTSYNC_ENV` | yes | `production` |
 | `SECRET_KEY` | yes | ≥ 32 random characters, e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
-| `DATABASE_URL` | yes | Persistent SQLite URI, e.g. `sqlite:////var/data/eventsync.db` (absolute path on the persistent disk) |
+| `DATABASE_URL` | yes | Persistent SQLite URI, e.g. `sqlite:////var/data/eventsync.db` (absolute path on the persistent disk). On Render Free (ephemeral), `sqlite:////tmp/eventsync.db` keeps the demo usable until restart — see §9. |
 | `EVENTSYNC_ORGANIZER_USERNAME` | optional | First organizer login (default `organizer`); only used by `provision_organizer.py` |
 | `EVENTSYNC_ORGANIZER_PASSWORD` | for provisioning | ≥ 12 characters; supplied once via the host's secret env UI; never logged or committed |
+| `EVENTSYNC_REVIEW_DEMO` | for review demo only | Must equal `enable`; without it `provision_review_demo.py` refuses to run (§9) |
+| `EVENTSYNC_REVIEW_DEMO_PASSWORD` | for review demo only | ≥ 12 characters; the shared password for all synthetic review accounts; stored only in the host's secret env UI, never logged or committed |
 
 Never place real values in `.env`, source control, or issue trackers. Render
 stores them as encrypted secret environment variables.
@@ -46,9 +48,10 @@ stores them as encrypted secret environment variables.
 |---|---|
 | Runtime | Python 3 (3.10+, verified on 3.13) |
 | Build command | `pip install -r requirements.txt` |
-| Start command | `gunicorn "wsgi:app" --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 --access-logfile -` |
+| Start command (with review demo) | `python provision_review_demo.py && gunicorn "wsgi:app" --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 --access-logfile -` |
+| Start command (no review demo) | `gunicorn "wsgi:app" --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 --access-logfile -` |
 | Health check path | `/healthz` (returns `{"status":"ok","service":"eventsync"}` with HTTP 200) |
-| Environment | Secret env vars from §2 |
+| Environment | Secret env vars from §2 (plus §9 review-demo vars when enabled) |
 
 Notes:
 
@@ -143,9 +146,77 @@ Force HTTPS if using a custom domain via Render's redirect setting.
 
 ## 8. Verified pre-deployment status (this repository)
 
-- 56/56 automated tests pass (44 baseline + 12 Phase 11 hardening tests).
+- 61/61 automated tests pass (44 baseline + 12 hardening + 5 review-demo tests).
 - `pip-audit`: no known vulnerabilities in the installed dependency set.
 - Production startup without required env vars fails safely (exit 1).
 - Demo seeding (`seed.py`, `--demo-refresh`) is refused when
   `EVENTSYNC_ENV=production`.
 - Local development and isolated demonstration flows unaffected.
+
+## 9. Review demo provisioning (explicitly enabled)
+
+`seed.py` stays blocked in production. For the online internship review,
+`provision_review_demo.py` provisions a synthetic, idempotent fixture and is
+the **only** production-path seeding mechanism. It refuses to run unless
+`EVENTSYNC_REVIEW_DEMO=enable` is set, and reads all demo passwords from
+`EVENTSYNC_REVIEW_DEMO_PASSWORD` (≥ 12 chars) — passwords are never printed,
+logged, or committed.
+
+### Render setup
+
+1. Environment (secret env vars): `EVENTSYNC_REVIEW_DEMO=enable` and
+   `EVENTSYNC_REVIEW_DEMO_PASSWORD=<strong secret>`.
+2. Start command:
+   `python provision_review_demo.py && gunicorn "wsgi:app" --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 --access-logfile -`
+3. Deploy/restart. Because Render Free's filesystem is ephemeral, the script
+   re-runs on every start and recreates the full fixture (schema included,
+   via additive `db.create_all()`) in the empty database. Against a
+   persistent database it is a no-op for existing rows — it never deletes,
+   resets, overwrites, or re-passwords anything.
+
+### Provisioned scenario (synthetic data only)
+
+- Event: **Review Demo Workshop 2026** (published)
+- Open session: **Intro to Python**, capacity 3, with 2 accepted check-ins
+  (Alice + Bob) → **exactly 1 seat remaining**
+- Closed session: **Advanced Python** (rejects check-ins)
+
+| Role | Username | Password | Notes |
+|---|---|---|---|
+| Organizer | `review_organizer` | `EVENTSYNC_REVIEW_DEMO_PASSWORD` | Full workspace + Participants directory |
+| Checker | `review_checker` | `EVENTSYNC_REVIEW_DEMO_PASSWORD` | Check-in terminal |
+| Participant | `review_participant_01` | same | Alice Johnson — code `RVWDUP01`, valid + **already checked in** (duplicate demo) |
+| Participant | `review_participant_02` | same | Bob Smith — code `RVWEXP01`, **expired** token |
+| Participant | `review_participant_03` | same | Charlie Brown — code `RVWREV01`, **revoked** token |
+| Participant | `review_participant_04` | same | Dana Patel — code `RVWNEW01`, valid, unused (fills the last seat) |
+| Participant | `review_participant_05` | same | Eli Rivera — code `RVWCAP01`, valid, unused (capacity rejection) |
+
+Demo codes are synthetic and fixed so the script is idempotent; an invented
+code (e.g. `NOPE0000`) demonstrates the unknown-code rejection.
+
+### Retrieving participant codes
+
+- Organizer login → **Participants** (`/organizer/participants`) lists every
+  code with its token state (valid/expired/revoked).
+- Each participant login shows their own code on the digital pass.
+- Re-running `python provision_review_demo.py` in the Render shell (idempotent)
+  prints the full username/code summary again. Passwords are never printed.
+
+### Review demonstration sequence (≈4 minutes)
+
+1. Sign in as `review_checker` → **Intro to Python** terminal (2/3, 1 seat left).
+2. Submit `RVWNEW01` (Dana) → **accepted**, count 3/3, full-session notice;
+   the second browser/dashboard updates via 4s polling.
+3. Submit `RVWCAP01` (Eli) → **capacity rejection**; count stays 3/3.
+4. Submit `RVWDUP01` (Alice) → **duplicate blocked**; `RVWEXP01` → **expired**;
+   `RVWREV01` → **revoked**; `NOPE0000` → **unknown code**. Counts never change.
+5. Sign in as `review_organizer` → session detail → **Close session**
+   (confirmation dialog) → checker terminal locks; **Reopen session** restores it.
+6. **Audit log** shows every accepted/rejected attempt with actor, time and safe reason.
+
+### Production login page
+
+In production the login page hides the local demo-credential note, the
+`seed.py` footer and the demo username placeholder (`SHOW_DEMO_HINTS=False`),
+so reviewers never see misleading local credentials. Development/testing keeps
+the hints.

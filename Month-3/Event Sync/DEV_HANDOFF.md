@@ -1,8 +1,8 @@
 # EventSync — Development Handoff
 
 ## Current state
-- Current phase: Phase 11 — Production Hardening and Release Preparation
-- Status: **COMPLETE — Phase 11 committed on local branch `release/production-hardening` (not pushed, not merged)**
+- Current phase: Phase 12 — Online Review Demo Setup (Render Free deployment support)
+- Status: **Phase 12 implementation complete locally; Phase 11 committed on `release/production-hardening`; Phase 12 changes committed per task approval and mirrored to the Cybernaut-Intern-Team-01 GitHub repo under `Month-3/Event Sync`**
 - Last updated: Sun Dec 20 2026
 - Branch: `release/production-hardening` (created from `feature/ui-ux-redesign` @ `db023e4`; Phase 11 committed as `f513c22 feat: harden production configuration and prepare EventSync release`; nothing pushed, nothing merged)
 - Parent branch history: `cbf788d` baseline → `1343bc1` Phase 8 → `6a59727` docs → `db023e4` Phase 9 → `f513c22` Phase 11
@@ -71,6 +71,15 @@ Many root-level debug/notes files from earlier phases remain untracked (e.g. `de
 - `README.md`, `.env.example`, `docs/deployment.md` updated for modes/production; `DEV_HANDOFF.md` updated.
 - Repo hygiene: `git rm --cached tests/test_phase4.py.bak tests/test_phase4.py.repair` (authorized; local copies preserved). ~75 pre-existing root debug artifacts remain untracked and untouched; new `.gitignore` categories now exclude them.
 - Tooling: `pip-audit 2.10.1` installed into `.venv` for dependency auditing (dev tool, not an app dependency).
+
+### Phase 12 changes (review demo for Render Free deployment)
+- New `provision_review_demo.py`: explicitly enabled (`EVENTSYNC_REVIEW_DEMO=enable`) synthetic review fixture for production; idempotent, additive only; passwords from `EVENTSYNC_REVIEW_DEMO_PASSWORD` (≥12 chars), never logged. Provisions 1 organizer (`review_organizer`), 1 checker (`review_checker`), 5 participant users (`review_participant_01..05`), published event "Review Demo Workshop 2026", open session "Intro to Python" (capacity 3, 2 accepted check-ins → 1 seat remaining), closed session "Advanced Python", and valid/expired/revoked/used demo codes (`RVWDUP01`, `RVWEXP01`, `RVWREV01`, `RVWNEW01`, `RVWCAP01`).
+- Render Free compatibility: recommended start command runs the idempotent script before gunicorn so an empty ephemeral database is fully re-provisioned after every restart/redeploy; `db.create_all()` is additive (never drops/resets).
+- `app/config.py`: new `SHOW_DEMO_HINTS` presentation flag (True in base/dev/testing, False in `ProductionConfig`).
+- `app/auth/__init__.py` + `templates/auth/login.html`: production login page hides the local demo-credential note, `seed.py` footer and demo username placeholder; dev/testing unchanged. Dark theme and all existing behavior preserved.
+- `tests/test_review_demo.py`: 5 regression tests (explicit-enable gate, password minimum + no password logging, full scenario correctness, idempotent re-run, login-hint gating dev vs production).
+- `docs/deployment.md`: §9 review-demo provisioning (env vars, start command, usernames/codes, code retrieval, 4-minute demo sequence, ephemeral-restart behavior).
+- Full suite: **61 passed, 0 failed** (56 prior + 5 new). `seed.py` production block unchanged.
 
 ## Verification (actual, performed in this session)
 

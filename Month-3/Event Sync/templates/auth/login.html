@@ -65,7 +65,7 @@
           <label class="field-label" for="username">{{ form.username.label.text }}</label>
           <div class="input-wrap">
             <span class="input-icon" aria-hidden="true">{{ icon('user', 17) }}</span>
-            {{ form.username(class="input", id="username", placeholder="e.g. organizer_demo", autocomplete="username", autofocus=true, spellcheck="false") }}
+            {{ form.username(class="input", id="username", placeholder=('e.g. organizer_demo' if show_demo_hints else 'Enter your username'), autocomplete="username", autofocus=true, spellcheck="false") }}
           </div>
           {% if form.username.errors %}
             <p class="field-error">{{ icon('alert-circle', 14) }} {{ form.username.errors[0] }}</p>
@@ -102,6 +102,7 @@
         </button>
       </form>
 
+      {% if show_demo_hints %}
       <div class="demo-note" role="note">
         {{ icon('info', 15) }}
         <div>
@@ -109,9 +110,10 @@
           Use <span class="mono">organizer_demo</span>, <span class="mono">checker_demo</span>, <span class="mono">checker_two</span> or <span class="mono">participant_demo_01</span> — the seeded demo password matches each username. Never reuse these credentials in a deployed environment.
         </div>
       </div>
+      {% endif %}
     </div>
 
-    <p class="auth-foot">EventSync – Live Workshop Check-In · Accounts are created by <span class="mono">seed.py</span> for this local academic demo.</p>
+    <p class="auth-foot">EventSync – Live Workshop Check-In{% if show_demo_hints %} · Accounts are created by <span class="mono">seed.py</span> for this local academic demo{% endif %}.</p>
   </section>
 </div>
 {% endblock %}
