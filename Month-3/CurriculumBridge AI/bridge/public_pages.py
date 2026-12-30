@@ -12,6 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 from .models import Profile
 from .india_models import IndiaAuthority, IndiaBoardListing, IndiaJurisdiction
+from .india_registry_data import REGIONAL, STATES, TERRITORIES
 from . import pages
 
 class LearnerRegistration(UserCreationForm):
@@ -92,17 +93,39 @@ def guest_activity(request):
 @never_cache
 @require_http_methods(['GET'])
 def student_demo(request):
-    jurisdictions = list(IndiaJurisdiction.objects.order_by('name'))
+    jurisdictions = list(IndiaJurisdiction.objects.order_by('name').values('pk', 'name'))
+    using_reference_directory = not jurisdictions
+    if using_reference_directory:
+        jurisdictions = [{'pk': code, 'name': name} for code, name in
+                         sorted((*STATES, *TERRITORIES), key=lambda entry: entry[1])]
     code = request.GET.get('jurisdiction', '')
-    selected = next((item for item in jurisdictions if item.pk == code), None)
-    regional = IndiaBoardListing.objects.none()
+    selected = next((item for item in jurisdictions if item['pk'] == code), None)
+    regional = []
     if selected:
-        regional = IndiaBoardListing.objects.filter(jurisdiction=selected).select_related(
-            'authority').order_by('authority__name')
+        if using_reference_directory:
+            regional = [
+                {'name': name, 'url': 'https://www.education.gov.in/sites/upload_files/mhrd/files/List_School_Boards.pdf'}
+                for name in REGIONAL.get(code, ())
+            ]
+        else:
+            regional = [
+                {'name': listing.authority.name, 'url': listing.source_url}
+                for listing in IndiaBoardListing.objects.filter(jurisdiction_id=code)
+                .select_related('authority').order_by('authority__name')
+            ]
+    national = [
+        {'name': authority.name, 'url': authority.evidence_url}
+        for authority in IndiaAuthority.objects.filter(level='national', kind='board').order_by('name')
+    ] or [
+        {'name': 'CBSE', 'url': 'https://www.cbse.gov.in/'},
+        {'name': 'CISCE', 'url': 'https://cisce.org/'},
+        {'name': 'NIOS', 'url': 'https://www.nios.ac.in/'},
+    ]
     return render(request, 'bridge/student_demo.html', {
         **pages.language_context(request),
         'jurisdictions': jurisdictions,
         'selected': selected,
         'regional': regional,
-        'national': IndiaAuthority.objects.filter(level='national', kind='board').order_by('name'),
+        'national': national,
+        'using_reference_directory': using_reference_directory,
     })

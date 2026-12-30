@@ -2,6 +2,7 @@
 import io
 import threading
 import uuid
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -40,6 +41,21 @@ class ReleaseWorkflowTests(TestCase):
         self.assertNotContains(response, '/india/scope/')
         self.assertEqual(self.client.post('/student-demo').status_code, 405)
         self.assertEqual(self.client.get('/india').status_code, 403)
+
+    def test_student_demo_uses_reference_directory_when_tables_are_empty(self):
+        from .india_models import IndiaAuthority, IndiaJurisdiction
+        self.client.force_login(self.student)
+        with (
+            patch.object(IndiaJurisdiction.objects, 'order_by', return_value=IndiaJurisdiction.objects.none()),
+            patch.object(IndiaAuthority.objects, 'filter', return_value=IndiaAuthority.objects.none()),
+        ):
+            response = self.client.get('/student-demo', {'jurisdiction': 'TN'})
+            self.assertEqual(len(response.context['jurisdictions']), 36)
+            self.assertContains(response, 'value="TN" selected')
+            self.assertContains(response, 'State Common Board of School Education, Tamil Nadu')
+            self.assertContains(response, 'historical Ministry of Education directory')
+            self.assertContains(response, 'https://www.cbse.gov.in/')
+            self.assertContains(self.client.get('/student-demo', {'jurisdiction': 'LA'}), 'Regional source pending')
 
     @override_settings(SETTINGS_MODULE='config.settings_transition_review')
     def test_demo_material_reader_enforces_library_visibility(self):

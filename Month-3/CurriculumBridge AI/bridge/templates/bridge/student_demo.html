@@ -15,6 +15,7 @@
 <section class="card" id="india-boards">
   <h2>{{ 'India curriculum register'|tr:lang }}</h2>
   <p>{{ 'Directory listings do not establish current school affiliation or syllabus coverage.'|tr:lang }}</p>
+  {% if using_reference_directory %}<p>Regional names come from a historical Ministry of Education directory. Ask your school to confirm its current board.</p>{% endif %}
   <form method="get" action="{% url 'student-demo' %}#india-boards">
     <label for="demo-jurisdiction">{{ 'State or union territory'|tr:lang }}</label>
     <select id="demo-jurisdiction" name="jurisdiction" required>
@@ -26,13 +27,13 @@
   {% if selected %}
     <h3>{{ selected.name }}</h3>
     <ul>
-      {% for listing in regional %}<li>{{ listing.authority.name }} · <a href="{{ listing.source_url }}">{{ 'Source evidence'|tr:lang }}</a></li>
+      {% for listing in regional %}<li>{{ listing.name }}{% if listing.url %} · <a href="{{ listing.url }}">{{ 'Source evidence'|tr:lang }}</a>{% endif %}</li>
       {% empty %}<li>{{ 'Regional source pending'|tr:lang }}</li>{% endfor %}
     </ul>
   {% endif %}
   <h3>National boards in the register</h3>
   <ul>
-    {% for authority in national %}<li>{{ authority.name }} · <a href="{{ authority.evidence_url }}">{{ 'Source evidence'|tr:lang }}</a></li>
+    {% for authority in national %}<li>{{ authority.name }}{% if authority.url %} · <a href="{{ authority.url }}">{{ 'Source evidence'|tr:lang }}</a>{% endif %}</li>
     {% empty %}<li>{{ 'No matching entries'|tr:lang }}</li>{% endfor %}
   </ul>
 </section>
