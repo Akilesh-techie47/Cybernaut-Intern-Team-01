@@ -1,0 +1,21 @@
+{% extends 'bridge/base.html' %}
+{% block content %}
+<h1>Try a learning activity</h1>
+<section class="card"><p class="eyebrow">Fictional example · Mathematics</p>
+<h2>Choose the next step</h2>
+<p>A learner is practising fractions. Which fraction is equal to 1/2?</p>
+{% if completed %}
+<p class="notice" role="status">{% if correct %}That's right. 2/4 equals 1/2.{% else %}The answer is 2/4. Multiply the top and bottom of 1/2 by 2.{% endif %}</p>
+<h2>Ready for your own learning journey?</h2>
+<p>Create an account or sign in to continue with a teacher-approved plan.</p>
+<a class="button" href="{% url 'register' %}">Register</a> <a class="button" href="{% url 'login' %}">Sign in</a>
+<p><a href="{% url 'dashboard' %}">Continue browsing</a> · <a href="{% url 'guest-activity' %}">Try again</a></p>
+{% else %}
+{% if invalid %}<p class="notice error" role="alert">Choose an answer first.</p>{% endif %}
+<form method="post">{% csrf_token %}<fieldset><legend>Choose one answer</legend>
+<label><input type="radio" name="answer" value="a" required> 1/4</label>
+<label><input type="radio" name="answer" value="b"> 2/4</label>
+<label><input type="radio" name="answer" value="c"> 3/4</label>
+</fieldset><button>Check answer</button></form>
+{% endif %}</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'bridge/base.html' %}
+{% block content %}
+<h1>Create a learner account</h1>
+<section class="card" style="max-width:520px">
+<p>Choose a nickname. Do not use your real name, email or school details. A teacher must assign your learning record separately.</p>
+{% if registration_error %}<p class="notice error" role="alert" id="registration-error">{{ registration_error }}</p>{% endif %}
+<form method="post" {% if registration_error %}aria-describedby="registration-error"{% endif %}>{% csrf_token %}
+<label for="id_username">Nickname</label>{{ form.username }}
+<label for="id_password1">Password</label>{{ form.password1 }}
+<label for="id_password2">Repeat password</label>{{ form.password2 }}
+<p>Use at least 12 characters. Avoid common passwords and numbers alone.</p>
+<button>Create account</button>
+</form><p>Already registered? <a href="{% url 'login' %}">Sign in</a></p>
+</section>
+{% endblock %}

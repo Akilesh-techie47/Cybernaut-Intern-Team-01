@@ -11,6 +11,10 @@ import time
 from urllib.request import ProxyHandler, Request, build_opener
 from urllib.error import URLError
 
+class BootstrapError(ValueError):
+    """Safe operator-facing diagnostic. Never include environment values."""
+
+
 STOP = False
 
 
@@ -22,24 +26,54 @@ def stop(_signum, _frame):
 def configuration(env):
     required = ('CB_SECRET_KEY', 'CB_ML_TOKEN', 'CB_DB_HOST', 'CB_DB_NAME',
                 'CB_DB_USER', 'CB_DB_PASSWORD', 'CB_DB_SCHEMA', 'CB_DB_SSLROOTCERT')
-    if any(not env.get(k) for k in required):
-        raise ValueError('Required deployment settings are missing')
-    if len(env['CB_SECRET_KEY']) < 50 or len(env['CB_ML_TOKEN']) < 32 or env['CB_SECRET_KEY'] == env['CB_ML_TOKEN']:
-        raise ValueError('Distinct strong deployment secrets are required')
-    if env.get('CB_ENV') != 'production' or env.get('CB_DB_SSLMODE') != 'verify-full':
-        raise ValueError('Production and verify-full TLS are required')
+    missing = [k for k in required if not env.get(k)]
+    if missing:
+        raise BootstrapError('CFG_MISSING:' + ','.join(missing))
+    if len(env['CB_SECRET_KEY']) < 50:
+        raise BootstrapError('CFG_DJANGO_SECRET_TOO_SHORT')
+    if len(env['CB_ML_TOKEN']) < 32:
+        raise BootstrapError('CFG_ML_TOKEN_TOO_SHORT')
+    if env['CB_SECRET_KEY'] == env['CB_ML_TOKEN']:
+        raise BootstrapError('CFG_SECRETS_MUST_DIFFER')
+    if env.get('CB_ENV') != 'production':
+        raise BootstrapError('CFG_ENV_NOT_PRODUCTION')
+    if env.get('CB_DB_SSLMODE') != 'verify-full':
+        raise BootstrapError('CFG_TLS_MODE')
     from config.db_guard import validate_database
     if env.get('CB_DB_PROVIDER') != 'supabase':
-        raise ValueError('Supabase provider required')
-    validate_database(env)
-    if not os.path.isfile(env['CB_DB_SSLROOTCERT']):
-        raise ValueError('Trusted database CA file is required')
-    port = int(env.get('PORT', '10000'))
+        raise BootstrapError('CFG_DB_PROVIDER')
+    codes = {
+        'Private schema required': 'CFG_DB_SCHEMA',
+        'Project reference required': 'CFG_PROJECT_REF',
+        'Restricted runtime role required': 'CFG_RUNTIME_ROLE',
+        'Only database session port 5432 is supported': 'CFG_DB_PORT_OR_NAME',
+        'Confirm the regional session host': 'CFG_POOLER_HOST',
+        'Select direct or session mode': 'CFG_DB_MODE',
+        'Database target or role mismatch': 'CFG_DB_HOST_OR_USER',
+        'Verified TLS and CA are required': 'CFG_TLS_CA_REQUIRED',
+    }
+    try:
+        validate_database(env)
+    except ValueError as exc:
+        raise BootstrapError(codes.get(str(exc), 'CFG_DB_GUARD')) from None
+    ca = env['CB_DB_SSLROOTCERT']
+    if not os.path.isfile(ca):
+        raise BootstrapError('CFG_CA_NOT_FILE')
+    try:
+        with open(ca, 'rb') as f:
+            if not f.read(1):
+                raise BootstrapError('CFG_CA_EMPTY')
+    except OSError:
+        raise BootstrapError('CFG_CA_UNREADABLE') from None
+    try:
+        port = int(env.get('PORT', '10000'))
+    except (ValueError, TypeError):
+        raise BootstrapError('CFG_PORT_FORMAT') from None
     if not (1024 <= port <= 65535) or port in (5100, 18012, 18013, 19099):
-        raise ValueError('Invalid public port')
+        raise BootstrapError('CFG_PORT_RANGE')
     hostname = env.get('RENDER_EXTERNAL_HOSTNAME', '')
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*\.onrender\.com', hostname):
-        raise ValueError('Verified Render external hostname is required')
+        raise BootstrapError('CFG_RENDER_HOSTNAME')
     web_env = dict(env)
     web_env.update(CB_ML_URL='http://127.0.0.1:5100',
         CB_ML_ALLOWED_HOSTS='', CB_ALLOWED_HOSTS=hostname+',127.0.0.1,localhost',
@@ -47,7 +81,7 @@ def configuration(env):
         DJANGO_SETTINGS_MODULE='config.render_settings')
     # Public ingress must be verified to replace forwarded scheme headers.
     if web_env.get('CB_TRUST_PROXY_SSL') != '1':
-        raise ValueError('Verified TLS proxy configuration required')
+        raise BootstrapError('CFG_PROXY_TLS')
     ml_env = {k: v for k, v in env.items() if k in
               ('PATH', 'LANG', 'LC_ALL', 'HOME', 'TZ', 'PYTHONUNBUFFERED',
                'PYTHONDONTWRITEBYTECODE', 'CB_ML_TOKEN')}
@@ -125,8 +159,11 @@ def main():
     signal.signal(signal.SIGINT, stop)
     try:
         return run(os.environ)
+    except BootstrapError as exc:
+        print('Deployment bootstrap failed: ' + str(exc), file=sys.stderr)
+        return 1
     except (ValueError, OSError):
-        print('Deployment bootstrap failed; check required settings.', file=sys.stderr)
+        print('Deployment bootstrap failed: CFG_UNEXPECTED', file=sys.stderr)
         return 1
 
 

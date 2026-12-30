@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CurriculumBridge AI</title>
+  <title>CurriculumBridge</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'bridge/icon.svg' %}">
   <link rel="stylesheet" href="{% static 'bridge/site.css' %}">
   <link rel="stylesheet" href="{% static 'bridge/workspace.css' %}">
@@ -13,7 +13,7 @@
 <body data-theme="{{ request.session.theme|default:'light' }}">
 <a class="skip" href="#main">{{ 'Skip to content'|tr:lang }}</a>
 <header class="topbar">
-  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">CB</span><span>CurriculumBridge <small>AI</small></span></a>
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">CB</span><span>CurriculumBridge</span></a>
   <div class="top-actions">
     <details class="preferences">
       <summary aria-label="{{ 'Board theme'|tr:lang }} / {{ 'Language'|tr:lang }}"><span aria-hidden="true">⚙</span> <span class="preferences-label">{{ 'Board theme'|tr:lang }} / {{ 'Language'|tr:lang }}</span></summary>

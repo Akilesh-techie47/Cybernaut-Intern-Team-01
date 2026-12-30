@@ -5,6 +5,7 @@ from bridge.resource_library import library, resource_review, theme
 from bridge.private_resources import download
 from bridge.resource_ingest import ingest
 from bridge.drive_classify import classify
+from bridge import public_pages
 from bridge import pages
 from bridge import health, catalogue_pages, catalogue_reference_pages
 from bridge.import_pages import import_page
@@ -34,7 +35,10 @@ urlpatterns = [
     path('health/live', health.live),
     path('health/ready', health.ready),
     path('api/', include('bridge.urls')),
-    path('', pages.dashboard, name='dashboard'),
+    path('', public_pages.home, name='dashboard'),
+    path('register', public_pages.register, name='register'),
+    path('registration-done', public_pages.registration_done, name='registration-done'),
+    path('try', public_pages.guest_activity, name='guest-activity'),
     path('login', LocalizedLoginView.as_view(template_name='bridge/login.html'), name='login'),
     path('logout', LogoutView.as_view(), name='logout'),
     path('language', pages.language, name='language'),
