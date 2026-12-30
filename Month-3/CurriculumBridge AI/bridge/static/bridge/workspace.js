@@ -77,3 +77,80 @@
   });
   window.addEventListener('popstate', () => location.reload());
 })();
+
+(() => {
+  const motion=matchMedia('(prefers-reduced-motion: no-preference)');
+  const fine=matchMedia('(hover: hover) and (pointer: fine)');
+  let frame=0, art=null, x=0, y=0;
+  function reset(){
+    if(frame) cancelAnimationFrame(frame);
+    frame=0;
+    if(art) art.style.removeProperty('transform');
+    art=null;
+  }
+  function draw(){
+    frame=0;
+    if(!art || document.hidden || !motion.matches || !fine.matches) return;
+    art.style.transform='perspective(600px) rotateY('+x+'deg) rotateX('+y+'deg)';
+  }
+  document.querySelectorAll('.workspace-intro,.library-intro').forEach(panel=>{
+    const image=panel.querySelector('.classroom-art');
+    if(!image) return;
+    panel.addEventListener('pointermove',e=>{
+      if(!motion.matches || !fine.matches || document.hidden || e.pointerType==='touch') return;
+      const box=panel.getBoundingClientRect();
+      art=image;
+      x=Math.max(-5,Math.min(5,((e.clientX-box.left)/box.width-.5)*10));
+      y=Math.max(-4,Math.min(4,-((e.clientY-box.top)/box.height-.5)*8));
+      if(!frame) frame=requestAnimationFrame(draw);
+    },{passive:true});
+    panel.addEventListener('pointerleave',reset);
+  });
+  document.addEventListener('visibilitychange',()=>{
+    document.documentElement.classList.toggle('motion-paused',document.hidden);
+    if(document.hidden) reset();
+  });
+  motion.addEventListener('change',reset);
+  fine.addEventListener('change',reset);
+  if(motion.matches && 'IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        if(motion.matches && !document.hidden) entry.target.animate(
+          [{opacity:.85,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
+          {duration:180,easing:'ease-out'});
+      });
+    },{threshold:.15});
+    document.querySelectorAll('.case-card,.journey-step,[data-library-results] .card').forEach(el=>observer.observe(el));
+  }
+})();
+
+(() => {
+  if(!CSS.supports('transform-style','preserve-3d')) return;
+  document.documentElement.classList.add('scene-ready');
+  const motion=matchMedia('(prefers-reduced-motion: no-preference)');
+  const pointer=matchMedia('(hover: hover) and (pointer: fine)');
+  document.querySelectorAll('.learning-scene').forEach(scene=>{
+    const stack=scene.querySelector('.scene-stack');
+    let frame=0,rx=55,rz=-25;
+    function reset(){
+      if(frame) cancelAnimationFrame(frame);
+      frame=0;stack.style.removeProperty('transform');
+    }
+    scene.addEventListener('pointermove',e=>{
+      if(!motion.matches || !pointer.matches || document.hidden || e.pointerType==='touch') return;
+      const b=scene.getBoundingClientRect();
+      rx=55-Math.max(-12,Math.min(12,(e.clientY-b.top-b.height/2)/4));
+      rz=-25+Math.max(-18,Math.min(18,(e.clientX-b.left-b.width/2)/5));
+      if(!frame) frame=requestAnimationFrame(()=>{
+        frame=0;
+        if(motion.matches && !document.hidden) stack.style.transform='rotateX('+rx+'deg) rotateZ('+rz+'deg)';
+      });
+    },{passive:true});
+    scene.addEventListener('pointerleave',reset);
+    motion.addEventListener('change',reset);
+    pointer.addEventListener('change',reset);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden) reset()});
+  });
+})();

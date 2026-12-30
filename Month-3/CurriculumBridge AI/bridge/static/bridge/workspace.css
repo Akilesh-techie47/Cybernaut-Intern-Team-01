@@ -59,3 +59,102 @@ body .topbar{height:auto;min-height:70px;padding:12px clamp(16px,3vw,42px);displ
 .library-search{display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr);gap:12px}
 .library-intro{padding:20px 24px}.library-intro p{max-width:65ch}
 @media(max-width:600px){.library-search{grid-template-columns:1fr;gap:0}}
+
+/* Make the current learning step easy to find without relying on colour alone. */
+.journey-step[aria-current="step"]{border:2px solid var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.journey-step[aria-current="step"] .step-number{border-width:3px}
+.journey-step summary,.extra-filters summary,.preferences summary{min-height:44px;align-content:center}
+:where(a,button,summary,input,select,textarea):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media(max-width:600px){.sidebar nav a,.journey-step summary{min-height:44px}.journey-step{gap:10px}.journey-step>div{min-width:0;overflow-wrap:anywhere}}
+
+/* Classroom accents */
+:root{--leaf:#237650;--sun:#f4c64d;--coral:#d85b4b}
+[data-theme=dark]{--leaf:#80d5a8;--sun:#f4c64d;--coral:#ff9683}
+.classroom-art{width:clamp(110px,21vw,240px);flex-shrink:0;overflow:visible}
+.workspace-intro:has(.classroom-art){display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:4px solid var(--leaf);border-bottom:3px solid var(--sun)}
+.metric-tile:nth-child(3n+1){border-top:4px solid var(--leaf)}
+.metric-tile:nth-child(3n+2){border-top:4px solid var(--sun)}
+.metric-tile:nth-child(3n){border-top:4px solid var(--coral)}
+.case-card{border-left:4px solid var(--leaf)}
+.journey-step[aria-current=step]{border-color:var(--leaf);box-shadow:inset 4px 0 var(--leaf)}
+.case-card .case-link,.journey-step summary{text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.classroom-art{animation:book-arrive .5s ease-out}@keyframes book-arrive{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
+@media(max-width:520px){.classroom-art{width:94px}.workspace-intro:has(.classroom-art){gap:8px}}
+
+body{background-image:radial-gradient(var(--line) .7px,transparent .7px);background-size:18px 18px}
+.classroom-art{filter:drop-shadow(0 5px 2px #173b3720)}
+.journey-intro:has(.classroom-art){display:flex;align-items:center;justify-content:space-between;gap:12px}
+button,.button,.case-link,summary{touch-action:manipulation}
+@media(prefers-reduced-motion:no-preference){
+ .case-card,.metric-tile,.journey-step,.classroom-art,button,.button{transition:transform .18s ease,box-shadow .18s ease}
+ @media(hover:hover) and (pointer:fine){
+  .case-card:hover,.metric-tile:hover{transform:translateY(-3px);box-shadow:0 6px 0 #23765035}
+  .classroom-art:hover{transform:perspective(500px) rotateY(-8deg) rotate(-2deg)}
+ }
+ button:active,.button:active{transform:translateY(1px)}
+}
+
+.library-intro:has(.classroom-art){display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:4px solid var(--leaf)}
+.library-intro .classroom-art{width:clamp(90px,16vw,180px)}
+[data-library-results] .card{border-top:3px solid var(--leaf)}
+[data-library-results] .card:nth-child(3n+2){border-top-color:var(--sun)}
+[data-library-results] .card:nth-child(3n){border-top-color:var(--coral)}
+@media(max-width:600px){.library-intro .classroom-art{display:none}}
+
+/* Shared classroom palette */
+:root{--accent:#087b45;--leaf:#087b45;--sun:#f4c64d;--coral:#c04737;--plum:#704078;--teal:#006b68}
+[data-theme=dark]{--accent:#9de2c8;--leaf:#80d5a8;--coral:#ff9683;--plum:#e4b4eb;--teal:#8cdad1}
+body:not([data-theme=dark]) .workspace-intro:has(.classroom-art){background:#e4f3e8}
+body:not([data-theme=dark]) .metric-tile:nth-child(3n+2){background:#fff4d2}
+body:not([data-theme=dark]) .metric-tile:nth-child(3n){background:#ffebe4}
+body:not([data-theme=dark]) .sidebar nav a[aria-current=page]{background:#d9efdf;color:#155333}
+body:not([data-theme=dark]) .error{border-color:#c04737;color:#762b21}
+button:disabled,input:disabled,select:disabled{opacity:.65;cursor:not-allowed}
+:where(button,.button,a,input,select,summary):focus-visible{outline:3px solid #a44809;outline-offset:3px}
+[data-theme=dark] :focus-visible{outline-color:#ffcf76!important}
+
+@media(prefers-reduced-motion:no-preference){
+ html{scroll-behavior:smooth}
+ .workspace-intro:has(.classroom-art){background-image:radial-gradient(#087b4514 1px,transparent 1px);background-size:18px 18px;animation:classroom-drift 8s ease-in-out 2}
+ @keyframes classroom-drift{50%{background-position:9px 9px}}
+ .classroom-art{transition:transform .2s ease-out}
+}
+.motion-paused .workspace-intro{animation-play-state:paused!important}
+
+/* Local CSS 3D classroom scene */
+.learning-scene{display:none}
+.scene-fallback{display:contents}
+html.scene-ready .scene-fallback{display:none}
+html.scene-ready .learning-scene{display:grid;place-items:center;width:clamp(110px,21vw,245px);height:145px;perspective:700px;flex-shrink:0;overflow:visible}
+.scene-stack{width:130px;height:78px;position:relative;transform-style:preserve-3d;transform:rotateX(55deg) rotateZ(-25deg);transition:transform .22s ease-out}
+.scene-book{position:absolute;width:125px;height:70px;border-radius:4px 9px 9px 4px;border:3px solid #173b37;box-shadow:inset 8px 0 #173b3733;transform-style:preserve-3d}
+.scene-book:after{content:"";position:absolute;left:-3px;right:-3px;height:12px;top:100%;background:repeating-linear-gradient(#fff3d6 0 3px,#d7bf8a 3px 4px);border:3px solid #173b37;transform-origin:top;transform:rotateX(-90deg);border-radius:0 0 4px 4px}
+.scene-book:before{content:"";position:absolute;top:-3px;bottom:-3px;right:-15px;width:12px;background:#e8cf9c;border:3px solid #173b37;transform-origin:left;transform:rotateY(90deg)}
+.book-one{background:#e57d69;transform:translateZ(0)}
+.book-two{background:#f4c64d;transform:translate(-5px,-4px) translateZ(16px) rotateZ(4deg)}
+.book-three{background:#53b88a;transform:translate(-9px,-8px) translateZ(32px) rotateZ(-3deg)}
+.book-three i{position:absolute;inset:12px 16px 12px 22px;border:2px solid #173b37;border-radius:3px}
+.scene-pencil{position:absolute;width:10px;height:70px;background:#f4c64d;border:2px solid #173b37;right:-18px;top:-12px;transform:translateZ(38px) rotateZ(20deg);border-radius:3px}
+@media(prefers-reduced-motion:no-preference){
+ .scene-stack{animation:scene-arrive .85s cubic-bezier(.2,.8,.2,1)}
+ @keyframes scene-arrive{from{transform:rotateX(35deg) rotateZ(-48deg) translateZ(-18px)}to{transform:rotateX(55deg) rotateZ(-25deg)}}
+ .workspace-intro:has(.learning-scene){background-size:24px 24px;animation:classroom-drift 5s ease-in-out 3}
+ @view-transition{navigation:auto}
+ ::view-transition-old(root){animation:page-out .24s ease-in both}
+ ::view-transition-new(root){animation:page-in .32s ease-out both}
+ @keyframes page-out{to{opacity:0;transform:translateY(-5px)}}
+ @keyframes page-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+}
+@media(max-width:520px){html.scene-ready .learning-scene{width:100px;height:100px}.scene-stack{scale:.65}}
+@media(prefers-reduced-motion:reduce){.scene-stack{animation:none!important;transition:none!important}}
+
+/* Keep the illustrated depth even when motion is disabled. */
+@media(prefers-reduced-motion:reduce){
+ .scene-stack{transform:rotateX(55deg) rotateZ(-25deg)!important}
+ .book-one{transform:translateZ(0)!important}
+ .book-two{transform:translate(-5px,-4px) translateZ(16px) rotateZ(4deg)!important}
+ .book-three{transform:translate(-9px,-8px) translateZ(32px) rotateZ(-3deg)!important}
+ .scene-pencil{transform:translateZ(38px) rotateZ(20deg)!important}
+ .scene-book::after{transform:rotateX(-90deg)!important}
+ .scene-book::before{transform:rotateY(90deg)!important}
+}

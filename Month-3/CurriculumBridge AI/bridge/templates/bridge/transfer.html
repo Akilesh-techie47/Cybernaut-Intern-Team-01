@@ -158,6 +158,9 @@
 {% endif %}
 {% if role == 'student' %}
   <section class="card"><h2>{{ 'Your next step'|tr:lang }}</h2>
+    {% for plan in plans %}
+      <ol>{% for item in plan.items.all %}<li>{{ item.concept.title_en }} / {{ item.concept.title_ta }}</li>{% endfor %}</ol>
+    {% empty %}<p>{{ 'No approved plan yet'|tr:lang }}</p>{% endfor %}
     <p><a class="button" href="{% url 'student-journey' %}">{{ 'Start here'|tr:lang }}</a></p>
   </section>
   {% if assessment %}<section class="card"><h2>{{ 'Short check'|tr:lang }}</h2>

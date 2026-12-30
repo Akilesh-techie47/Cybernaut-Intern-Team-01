@@ -4,10 +4,7 @@
   <div><p class="eyebrow">{{ role|tr:lang }}</p>
   <h1>{{ 'Dashboard'|tr:lang }}</h1>
   <p>{{ 'Transfer cases'|tr:lang }} · {{ 'Resource library'|tr:lang }} · {{ 'Progress'|tr:lang }}</p></div>
-  <svg class="dashboard-art" viewBox="0 0 220 100" aria-hidden="true">
-    <path d="M8 79 Q110 -31 212 79 M8 86 H212 M30 58 V86 M57 32 V86 M84 17 V86 M110 12 V86 M136 17 V86 M163 32 V86 M190 58 V86" fill="none" stroke="currentColor" stroke-width="2.5"/>
-    <circle cx="110" cy="12" r="5" fill="currentColor"/>
-  </svg>
+  {% include 'bridge/classroom_art.html' %}
 </section>
 {% if role == 'teacher' or role == 'student' %}
 <div class="metric-grid">

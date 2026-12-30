@@ -3,11 +3,7 @@
 <section class="workspace-intro journey-intro">
   <div><p class="eyebrow">{{ 'Learning plan'|tr:lang }}</p><h1>{{ 'Start here'|tr:lang }}</h1>
   <p>{{ 'Ask your teacher'|tr:lang }} {% if not journeys %}· {{ 'No approved plan yet'|tr:lang }}{% endif %}</p></div>
-  <svg viewBox="0 0 240 130" aria-hidden="true" class="bridge-illustration">
-    <path d="M8 105 Q120 -35 232 105" fill="none" stroke="currentColor" stroke-width="4" class="bridge-stroke"/>
-    <path d="M8 112 H232 M32 80 V112 M62 49 V112 M92 32 V112 M120 25 V112 M148 32 V112 M178 49 V112 M208 80 V112" fill="none" stroke="currentColor" stroke-width="2"/>
-    <circle cx="120" cy="25" r="6" fill="currentColor"/>
-  </svg>
+  {% include 'bridge/classroom_art.html' %}
 </section>
 {% for journey in journeys %}
 <section class="card">
@@ -18,7 +14,7 @@
   <progress value="{{ journey.secure }}" max="{{ journey.total }}" aria-label="{{ 'Progress'|tr:lang }}"></progress>{% endif %}
   <ol class="journey-path">
     {% for step in journey.steps %}
-    <li class="journey-step" data-state="{{ step.status }}">
+    <li class="journey-step" data-state="{{ step.status }}"{% if step.is_next %} aria-current="step"{% endif %}>
       <span class="step-number" aria-hidden="true">{% if step.status == 'secure' %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
       <div><p class="eyebrow">{% if step.status == 'secure' %}{{ 'What you know'|tr:lang }}{% elif step.status == 'practice' %}{{ 'What to practise'|tr:lang }}{% elif step.status == 'review' %}{{ 'Ask your teacher'|tr:lang }}{% else %}{{ 'Not checked yet'|tr:lang }}{% endif %}</p>
       <h3>{% learning_title step.concept lang %}</h3>

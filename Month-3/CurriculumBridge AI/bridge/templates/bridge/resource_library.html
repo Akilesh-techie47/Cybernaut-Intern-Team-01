@@ -5,7 +5,7 @@
 <p class="eyebrow">{{ 'Subject'|tr:lang }} · {{ 'Grade'|tr:lang }}</p>
 <h1>{{ 'Resource library'|tr:lang }}</h1>
 <p>Reviewed resource descriptions and approved links. Coverage is partial. File access depends on rights and permission.</p>
-</div></section>
+</div>{% include 'bridge/classroom_art.html' %}</section>
 <form method="get" class="card" data-library-filter>
 <div class="library-search"><div><label for="q">{{ 'Search'|tr:lang }}</label><input id="q" name="q" value="{{ q }}">
 </div><div><label for="kind">{{ 'Resource type'|tr:lang }}</label><select id="kind" name="kind"><option value="">{{ 'All types'|tr:lang }}</option>{% for value,label in kinds %}<option value="{{ value }}" {% if selected_kind == value %}selected{% endif %}>{{ label|tr:lang }}</option>{% endfor %}</select></div></div>
