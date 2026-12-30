@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="{% static 'bridge/workspace.css' %}">
   <script src="{% static 'bridge/workspace.js' %}" defer></script>
 </head>
-<body data-theme="{{ request.session.theme|default:'light' }}">
+<body id="page-top" data-theme="{{ request.session.theme|default:'light' }}">
 <a class="skip" href="#main">{{ 'Skip to content'|tr:lang }}</a>
 <header class="topbar">
   <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">CB</span><span>CurriculumBridge</span></a>

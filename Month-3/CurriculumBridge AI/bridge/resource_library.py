@@ -107,10 +107,15 @@ def library(request):
     qs = LearningResource.objects.all()
     if r != 'coordinator':
         qs = qs.filter(status='approved', visibility='public')
+    # Build suggestions only from records this user may see. Pending/private
+    # metadata must never leak through a filter or a result count.
+    library_total = qs.count()
     facets = {}
     for field in ('board','jurisdiction','grade','edition','language','medium','term','programme'):
-        facets[field] = list(qs.order_by(field).values_list(field, flat=True).distinct()[:150])
-    facets['subject'] = list(SUBJECTS.values())
+        facets[field] = [v for v in qs.order_by(field).values_list(field, flat=True).distinct()[:150] if v]
+    subject_codes = set(qs.exclude(subject_id='').values_list('subject_id', flat=True))
+    subject_codes.update(ResourceSubject.objects.filter(resources__in=qs).values_list('code', flat=True))
+    facets['subject'] = [label for code, label in SUBJECTS.items() if code in subject_codes]
     labels = {'edition':'Edition / year', 'jurisdiction':'Country / state', 'language':'Content language',
               'medium':'Teaching medium', 'term':'Term', 'programme':'Programme', 'subject':'Subject', 'grade':'Grade', 'board':'Board'}
     for key in ('kind','board','jurisdiction','grade','subject','edition','language','medium','term','programme','status'):
@@ -130,7 +135,9 @@ def library(request):
 
     q = request.GET.get('q','')[:100]
     if q:
-        search = Q(title__icontains=q) | Q(summary__icontains=q) | Q(board__icontains=q) | Q(subject__icontains=q)
+        search = (Q(title__icontains=q) | Q(summary__icontains=q) | Q(board__icontains=q)
+                  | Q(subject__icontains=q) | Q(grade__icontains=q) | Q(edition__icontains=q)
+                  | Q(programme__icontains=q) | Q(jurisdiction__icontains=q) | Q(language__icontains=q))
         if subject_id(q):
             search |= Q(subjects__code=subject_id(q))
         qs = qs.filter(search).distinct()
@@ -138,7 +145,9 @@ def library(request):
     params = request.GET.copy()
     params.pop('page', None)
     return render(request, 'bridge/resource_library.html', {'resources': page, 'page': page, 'page_query': params.urlencode(),
-        'form': form, 'coordinator': r == 'coordinator', 'filters': [{'key':k, 'value':request.GET.get(k,''), 'label':labels[k], 'options':facets[k]} for k in
+        'form': form, 'coordinator': r == 'coordinator', 'library_total': library_total,
+        'has_filters': any(request.GET.get(k) for k in ('q','kind','subject','board','grade','language','programme','jurisdiction','edition','medium','term')),
+        'filters': [{'key':k, 'value':request.GET.get(k,''), 'label':labels[k], 'options':facets[k]} for k in
         ('subject','board','grade','language','programme','jurisdiction','edition','medium','term')], 'kinds': LearningResource.Kind.choices,
         'storage_enabled': bool(settings.CB_STORAGE_URL and settings.CB_STORAGE_BUCKET and settings.CB_STORAGE_SIGNING_KEY), 'subjects': SUBJECTS, 'selected_kind': request.GET.get('kind',''), 'q': q, 'lang': request.session.get('language','en')})
 
