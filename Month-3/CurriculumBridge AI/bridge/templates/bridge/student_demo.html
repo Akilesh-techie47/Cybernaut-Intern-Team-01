@@ -1,0 +1,46 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}
+<h1>{{ 'Student demo'|tr:lang }}</h1>
+<section class="card">
+  <h2>A fictional school transfer</h2>
+  <p>A Class 7 learner moves from Chennai to Bengaluru and changes schools. Both school curricula in this example are fictional. The new class is starting negative numbers on a number line.</p>
+  <ol>
+    <li><strong>Compare.</strong> The old school record shows whole numbers. It gives no evidence about moving left past zero.</li>
+    <li><strong>Check.</strong> The learner answers a short question and says that five steps left from 2 lands at 3.</li>
+    <li><strong>Practise.</strong> The teacher reviews that answer and assigns number-line practice. The next check asks the learner to explain why the answer is −3.</li>
+  </ol>
+  <p>This example is separate from your school records. Ask your teacher to set up your own transfer and review your plan.</p>
+  <a class="button" href="#grade-7-maths">Open Grade 7 Maths practice</a>
+</section>
+<section class="card" id="india-boards">
+  <h2>{{ 'India curriculum register'|tr:lang }}</h2>
+  <p>{{ 'Directory listings do not establish current school affiliation or syllabus coverage.'|tr:lang }}</p>
+  <form method="get" action="{% url 'student-demo' %}#india-boards">
+    <label for="demo-jurisdiction">{{ 'State or union territory'|tr:lang }}</label>
+    <select id="demo-jurisdiction" name="jurisdiction" required>
+      <option value="">{{ 'Choose'|tr:lang }}</option>
+      {% for jurisdiction in jurisdictions %}<option value="{{ jurisdiction.pk }}" {% if selected.pk == jurisdiction.pk %}selected{% endif %}>{{ jurisdiction.name }}</option>{% endfor %}
+    </select>
+    <button>{{ 'Apply filters'|tr:lang }}</button>
+  </form>
+  {% if selected %}
+    <h3>{{ selected.name }}</h3>
+    <ul>
+      {% for listing in regional %}<li>{{ listing.authority.name }} · <a href="{{ listing.source_url }}">{{ 'Source evidence'|tr:lang }}</a></li>
+      {% empty %}<li>{{ 'Regional source pending'|tr:lang }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  <h3>National boards in the register</h3>
+  <ul>
+    {% for authority in national %}<li>{{ authority.name }} · <a href="{{ authority.evidence_url }}">{{ 'Source evidence'|tr:lang }}</a></li>
+    {% empty %}<li>{{ 'No matching entries'|tr:lang }}</li>{% endfor %}
+  </ul>
+</section>
+<section class="card" id="grade-7-maths">
+  <h2>Grade 7 Maths · Number line practice</h2>
+  <p>Original CurriculumBridge practice activity.</p>
+  <p>Moving left subtracts. Start at 2 and move five steps left. Count each landing point: 1, 0, −1, −2, −3.</p>
+  <p><strong>Try it.</strong> Start at −4 and move six steps right. Where do you land?</p>
+  <details><summary>Show the answer</summary><p>You land on 2. Four steps bring you to 0, and two more steps bring you to 2.</p></details>
+</section>
+{% endblock %}

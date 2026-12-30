@@ -5,6 +5,7 @@ from bridge.resource_library import library, resource_review, theme
 from bridge.private_resources import download
 from bridge.resource_ingest import ingest
 from bridge.drive_classify import classify
+from bridge.demo_materials import read_demo_material
 from bridge import public_pages
 from bridge import pages
 from bridge import health, catalogue_pages, catalogue_reference_pages
@@ -13,9 +14,11 @@ from bridge.india_pages import india_catalogue, review_india_scope
 
 urlpatterns = [
     path('start-here', pages.student_journey, name='student-journey'),
+    path('student-demo', public_pages.student_demo, name='student-demo'),
     path('theme', theme, name='theme'),
     path('library/import', ingest, name='resource-ingest'),
     path('library', library, name='resource-library'),
+    path('library/<int:pk>/read-demo', read_demo_material, name='resource-read-demo'),
     path('library/<int:pk>/classify-drive', classify, name='drive-classify'),
     path('library/<int:pk>/download', download, name='resource-download'),
     path('library/<int:pk>/review', resource_review, name='resource-review'),

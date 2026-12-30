@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.validators import UnicodeUsernameValidator
@@ -10,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 from .models import Profile
+from .india_models import IndiaAuthority, IndiaBoardListing, IndiaJurisdiction
 from . import pages
 
 class LearnerRegistration(UserCreationForm):
@@ -84,3 +86,23 @@ def guest_activity(request):
         request.session['guest_activity_done'] = True
     return render(request, 'bridge/guest_activity.html', {**pages.language_context(request),
         'completed':valid, 'correct':answer == 'b', 'invalid':request.method == 'POST' and not valid})
+
+
+@login_required
+@never_cache
+@require_http_methods(['GET'])
+def student_demo(request):
+    jurisdictions = list(IndiaJurisdiction.objects.order_by('name'))
+    code = request.GET.get('jurisdiction', '')
+    selected = next((item for item in jurisdictions if item.pk == code), None)
+    regional = IndiaBoardListing.objects.none()
+    if selected:
+        regional = IndiaBoardListing.objects.filter(jurisdiction=selected).select_related(
+            'authority').order_by('authority__name')
+    return render(request, 'bridge/student_demo.html', {
+        **pages.language_context(request),
+        'jurisdictions': jurisdictions,
+        'selected': selected,
+        'regional': regional,
+        'national': IndiaAuthority.objects.filter(level='national', kind='board').order_by('name'),
+    })

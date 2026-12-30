@@ -176,6 +176,9 @@ def library(request):
             search |= Q(subjects__code=sid) | Q(subject_id=sid)
         qs = qs.filter(search).distinct()
     page = Paginator(qs.select_related('source_evidence','drive_metadata').prefetch_related('subjects').order_by('title','pk'), 25).get_page(request.GET.get('page'))
+    from .demo_materials import has_demo_material
+    for item in page:
+        item.has_demo_material = has_demo_material(item)
     params = request.GET.copy()
     params.pop('page', None)
     return render(request, 'bridge/resource_library.html', {'resources': page, 'page': page, 'page_query': params.urlencode(),

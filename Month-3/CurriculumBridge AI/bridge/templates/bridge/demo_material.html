@@ -1,0 +1,13 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}
+<article class="card" lang="en">
+  <h1>{{ resource.title }}</h1>
+  <p>{{ resource.grade }} · {{ resource.subject }}</p>
+  <h2>{{ goal }}</h2>
+  <p>{{ example }}</p>
+  <h2>Try it</h2>
+  <p>{{ exercise }}</p>
+  <details><summary>Show the answer</summary><p>{{ answer }}</p></details>
+</article>
+<p><a href="{% url 'resource-library' %}">{{ 'Resource library'|tr:lang }}</a></p>
+{% endblock %}

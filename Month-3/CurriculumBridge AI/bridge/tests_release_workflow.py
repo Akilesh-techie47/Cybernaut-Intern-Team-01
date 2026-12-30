@@ -27,6 +27,40 @@ class ReleaseWorkflowTests(TestCase):
         cls.student = users.get(username='demo-student-2')
         cls.other = users.get(username='demo-student')
 
+    def test_student_demo_shows_public_board_sources_and_original_activity(self):
+        self.assertRedirects(self.client.get('/student-demo'), '/login?next=/student-demo')
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get('/'), '/student-demo')
+        response = self.client.get('/student-demo', {'jurisdiction': 'TN'})
+        self.assertContains(response, 'A fictional school transfer')
+        self.assertContains(response, 'Tamil Nadu')
+        self.assertContains(response, 'CBSE')
+        self.assertContains(response, 'Grade 7 Maths')
+        self.assertContains(response, 'Show the answer')
+        self.assertNotContains(response, '/india/scope/')
+        self.assertEqual(self.client.post('/student-demo').status_code, 405)
+        self.assertEqual(self.client.get('/india').status_code, 403)
+
+    @override_settings(SETTINGS_MODULE='config.settings_transition_review')
+    def test_demo_material_reader_enforces_library_visibility(self):
+        item = LearningResource.objects.create(title='Fictional fraction practice',
+            kind='study', board='Fictional River Board', jurisdiction='Fictional',
+            edition='Demo 1', grade='Standard 7', subject='Mathematics', language='en',
+            source_access='original', publisher='Project demo', rights_basis='original',
+            rights_reference='Original test fixture', created_by=self.coordinator,
+            status='approved', visibility='public')
+        url = f'/library/{item.pk}/read-demo'
+        self.assertEqual(self.client.get(url).status_code, 302)
+        for actor in (self.student, self.coordinator):
+            self.client.force_login(actor)
+            self.assertContains(self.client.get('/library'), url)
+            self.assertContains(self.client.get(url), 'Use a common denominator')
+        item.status, item.visibility = 'pending', 'private'
+        item.save(update_fields=['status', 'visibility'])
+        self.client.force_login(self.student)
+        self.assertNotContains(self.client.get('/library'), url)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
     def test_full_workflow_with_authenticated_flask(self):
         server = make_server('127.0.0.1', 0, create_app('synthetic-test-token'),
                              request_handler=QuietHandler)

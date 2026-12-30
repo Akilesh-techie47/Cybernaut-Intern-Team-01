@@ -5,6 +5,7 @@
 <p class="eyebrow">{{ 'Subject'|tr:lang }} · {{ 'Grade'|tr:lang }}</p>
 <h1>{{ 'Resource library'|tr:lang }}</h1>
 <p>{{ 'Reviewed resource descriptions and approved links. Coverage is partial. File access depends on rights and permission.'|tr:lang }}</p>
+{% if user.profile.role == 'student' %}<p><a href="{% url 'student-demo' %}#grade-7-maths">Open the Grade 7 Maths demo activity</a></p>{% endif %}
 </div>{% include 'bridge/classroom_art.html' %}</section>
 <form method="get" class="card" data-library-filter>
 <p>{{ 'Suggestions include search examples. Only reviewed resources are available to learners.'|tr:lang }}</p>
@@ -32,6 +33,7 @@
 {% if coordinator and item.status == 'pending' and item.drive_metadata.in_scope %}<p><a href="{% url 'drive-classify' item.pk %}">Review Drive classification</a></p>{% endif %}
 {% if item.status == 'approved' and item.visibility == 'public' and item.reviewed_by_id and item.drive_metadata.classified_at and item.drive_metadata.viewer_permission_ref and item.drive_metadata.viewer_url %}<p><a class="button" href="{{ item.drive_metadata.viewer_url }}" rel="noopener noreferrer">{{ 'Open in Drive with your existing access'|tr:lang }}</a></p>{% endif %}{% endif %}
 {% if item.source_access == 'reference' %}<p class="notice" >{{ 'Catalogue metadata only · file access and reuse permission require separate review.'|tr:lang }}</p>{% endif %}
+{% if item.has_demo_material %}<p><a class="button" href="{% url 'resource-read-demo' item.pk %}">{{ 'Read activity'|tr:lang }}</a></p>{% elif item.source_access == 'original' and not item.source_url and not item.storage_key %}<p>{{ 'This resource has a description only.'|tr:lang }}</p>{% endif %}
 <p>{% for tag in item.subjects.all %}{{ tag.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
 <p>{{ item.programme }} · {{ item.edition }} · {{ item.term }} · {{ "Subject"|tr:lang }} {{ item.subject }} · {{ "Content language"|tr:lang }} {{ item.language }} · {{ "Teaching medium"|tr:lang }} {{ item.medium }}</p><p lang="{{ item.language }}">{{ item.summary }}</p>
 <p>{{ "Publisher"|tr:lang }} · {{ item.publisher|default:"Unknown" }} · {{ "Date checked"|tr:lang }} · {{ item.checked_on|default:"Not recorded"|tr:lang }}</p>

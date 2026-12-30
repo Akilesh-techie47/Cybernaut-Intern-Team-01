@@ -36,6 +36,7 @@
       <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}><span aria-hidden="true">◫</span>{{ 'Dashboard'|tr:lang }}</a>
       <a href="{% url 'resource-library' %}" {% if request.resolver_match.url_name == 'resource-library' %}aria-current="page"{% endif %}><span aria-hidden="true">▤</span>{{ 'Resource library'|tr:lang }}</a>
       {% if user.profile.role == 'student' %}<a href="{% url 'student-journey' %}" {% if request.resolver_match.url_name == 'student-journey' %}aria-current="page"{% endif %}><span aria-hidden="true">➜</span>{{ 'Start here'|tr:lang }}</a>{% endif %}
+      {% if user.profile.role == 'student' %}<a href="{% url 'student-demo' %}" {% if request.resolver_match.url_name == 'student-demo' %}aria-current="page"{% endif %}>{{ 'Student demo'|tr:lang }}</a>{% endif %}
       {% if user.profile.role == 'teacher' or user.profile.role == 'coordinator' %}
       <a href="{% url 'catalogue' %}" {% if request.resolver_match.url_name == 'catalogue' %}aria-current="page"{% endif %}><span aria-hidden="true">▦</span>{{ 'Curriculum catalogue'|tr:lang }}</a>
       <a href="{% url 'india-catalogue' %}" {% if request.resolver_match.url_name == 'india-catalogue' %}aria-current="page"{% endif %}><span aria-hidden="true">◎</span>{{ 'India curriculum register'|tr:lang }}</a>
