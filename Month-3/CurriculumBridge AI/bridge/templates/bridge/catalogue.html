@@ -1,0 +1,33 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}
+<h1>{{ 'Curriculum catalogue'|tr:lang }}</h1>
+<p>{{ 'Catalogue coverage is partial. Local stages do not imply equivalent grades.'|tr:lang }}</p>
+<p><a href="{% url 'catalogue-compare' %}">{{ 'Compare catalogue entries'|tr:lang }}</a> · <a href="{% url 'catalogue-coverage' %}">{{ 'Coverage report'|tr:lang }}</a>{% if coordinator %} · <a href="{% url 'catalogue-import' %}">{{ 'Import catalogue metadata'|tr:lang }}</a>{% endif %}</p>
+<form class="card" method="get"><h2>{{ 'Filter catalogue'|tr:lang }}</h2>
+<label>{{ 'Search'|tr:lang }}<input name="q" value="{{ filters.q }}"></label>
+<label>{{ 'Country or jurisdiction'|tr:lang }}<input name="country" value="{{ filters.country }}"></label>
+<label>{{ 'State or province'|tr:lang }}<input name="region" value="{{ filters.region }}"></label>
+<label>{{ 'Authority'|tr:lang }}<input name="authority" value="{{ filters.authority }}"></label>
+<label>{{ 'Programme'|tr:lang }}<input name="programme" value="{{ filters.programme }}"></label>
+<label>{{ 'Subject'|tr:lang }}<input name="subject" value="{{ filters.subject }}"></label>
+<label>{{ 'Local grade or stage'|tr:lang }}<input name="local_stage" value="{{ filters.local_stage }}"></label>
+<label>{{ 'Stage system'|tr:lang }}<select name="stage_system"><option value="">{{ 'All'|tr:lang }}</option>{% for value,label in stage_systems %}<option value="{{ value }}" {% if filters.stage_system == value %}selected{% endif %}>{{ label|tr:lang }}</option>{% endfor %}</select></label>
+<p>{{ 'Choose a stage system to distinguish local numbering.'|tr:lang }}</p>
+<label>{{ 'Local grade or year number'|tr:lang }}<input type="number" min="0" max="20" name="grade_year" value="{{ filters.grade_year }}"></label>
+<label>{{ 'Language'|tr:lang }}<input name="language" value="{{ filters.language }}"></label>
+<label>{{ 'Edition'|tr:lang }}<input name="edition" value="{{ filters.edition }}"></label>
+<label>{{ 'Curriculum type'|tr:lang }}<select name="kind"><option value="">{{ 'All'|tr:lang }}</option>{% for value,label in kinds %}<option value="{{ value }}" {% if filters.kind == value %}selected{% endif %}>{{ label|tr:lang }}</option>{% endfor %}</select></label>
+<label>{{ 'Review status'|tr:lang }}<select name="review_status"><option value="">{{ 'All'|tr:lang }}</option>{% for value,label in statuses %}<option value="{{ value }}" {% if filters.review_status == value %}selected{% endif %}>{{ label|tr:lang }}</option>{% endfor %}</select></label>
+<button>{{ 'Apply filters'|tr:lang }}</button> <a href="{% url 'catalogue' %}">{{ 'Clear filters'|tr:lang }}</a></form>
+{% if error %}<p role="alert" class="error notice">{{ error|tr:lang }}</p>{% endif %}
+<p>{{ entries|length }} {{ 'Entries'|tr:lang }}</p>
+{% for e in entries %}<article class="card"><h2><a href="{% url 'catalogue-detail' e.pk %}">{{ e.programme }} · {{ e.local_stage }}</a></h2>
+<p>{{ e.country|default:'International' }} {{ e.region }} · {{ e.subject }} · {{ e.language }}</p>
+<p>{{ e.authority }} · {{ e.edition }} · {{ e.get_review_status_display|tr:lang }}</p>
+<p>{{ e.get_content_scope_display|tr:lang }} · {{ e.annotation_count }} {{ 'Stored outcome annotations'|tr:lang }}</p>
+{% if e.stale %}<p class="notice">{{ 'Source check stale'|tr:lang }}</p>{% endif %}
+{% if e.outdated %}<p class="notice">{{ 'Outdated'|tr:lang }}</p>{% endif %}
+{% if not e.effective_from and not e.effective_to %}<p>{{ 'Effective dates unknown'|tr:lang }}</p>{% endif %}
+<p>{{ e.summary }}</p></article>
+{% empty %}<p>{{ 'No matching entries'|tr:lang }}</p>{% endfor %}
+{% endblock %}

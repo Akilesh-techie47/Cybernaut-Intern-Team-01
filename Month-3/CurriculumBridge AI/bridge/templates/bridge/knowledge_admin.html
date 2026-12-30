@@ -1,0 +1,55 @@
+{% load bridge_labels %}
+<section class="card">
+  <h2>{{ 'Curriculum knowledge base'|tr:lang }}</h2>
+  <p>{{ 'Official drafts require review before publication. Stage and age do not establish equivalence.'|tr:lang }}</p>
+  <details><summary>{{ 'Register source'|tr:lang }}</summary>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="source">
+      <label for="source-kind">{{ 'Source type'|tr:lang }}</label><select id="source-kind" name="source_kind">
+        <option value="official">{{ 'Official source (allowlisted)'|tr:lang }}</option>
+        <option value="declared">{{ 'Declared original or licensed summaries'|tr:lang }}</option>
+      </select>
+      <label for="source-title">{{ 'Title'|tr:lang }}</label><input id="source-title" name="title" required maxlength="240">
+      <label for="source-issuer">{{ 'Issuer'|tr:lang }}</label><input id="source-issuer" name="issuer" required maxlength="120">
+      <label for="source-url">HTTPS URL</label><input id="source-url" name="url" type="url" required>
+      <label for="source-edition">{{ 'Version'|tr:lang }}</label><input id="source-edition" name="edition" maxlength="80">
+      <label for="source-date">{{ 'Date checked'|tr:lang }}</label><input id="source-date" name="checked_on" type="date" required>
+      <label for="source-reuse">{{ 'Reuse limits'|tr:lang }}</label><textarea id="source-reuse" name="reuse_notes" required></textarea>
+      <label for="source-scope">{{ 'Scope and uncertainty'|tr:lang }}</label><textarea id="source-scope" name="scope_notes" required></textarea>
+      <details><summary>{{ 'Declared source scope and rights'|tr:lang }}</summary>
+        <p>{{ 'Complete these fields for declared sources. This declaration requires coordinator review.'|tr:lang }}</p>
+        <label for="rights-basis">{{ 'Rights basis'|tr:lang }}</label><select id="rights-basis" name="rights_basis">
+          <option value="">{{ 'Choose'|tr:lang }}</option><option value="original">{{ 'Original authorship'|tr:lang }}</option>
+          <option value="permission">{{ 'Documented permission'|tr:lang }}</option></select>
+        <label for="rights-reference">{{ 'Rights reference'|tr:lang }}</label><input id="rights-reference" name="rights_reference" maxlength="500">
+        <label for="scope-board">{{ 'Board'|tr:lang }}</label><input id="scope-board" name="scope_board" maxlength="60">
+        <label for="scope-jurisdiction">{{ 'Country and state or region'|tr:lang }}</label><input id="scope-jurisdiction" name="scope_jurisdiction" maxlength="80">
+        <label for="scope-programme">{{ 'Programme'|tr:lang }}</label><input id="scope-programme" name="scope_programme" maxlength="100">
+        <label for="scope-year">{{ 'Local grade or year'|tr:lang }}</label><input id="scope-year" name="scope_local_year" placeholder="Standard 6" maxlength="40">
+        <label for="scope-subject">{{ 'Subject'|tr:lang }}</label><input id="scope-subject" name="scope_subject" maxlength="80">
+        <label for="scope-language">{{ 'Source medium'|tr:lang }}</label><select id="scope-language" name="scope_language">
+          <option value="hi">हिन्दी</option><option value="te">తెలుగు</option>
+          <option value="ml">മലയാളം</option><option value="kn">ಕನ್ನಡ</option>
+          <option value="bn">বাংলা</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option>
+          <option value="en-ta">English and Tamil</option><option value="en">{{ 'English'|tr:lang }}</option><option value="ta">{{ 'Tamil'|tr:lang }}</option><option value="en-ta">{{ 'English and Tamil'|tr:lang }}</option></select>
+        <label><input type="checkbox" name="rights_attested"> I confirm authorship or documented permission for these original summaries.</label>
+      </details>
+      <button>{{ 'Save'|tr:lang }}</button>
+    </form>
+  </details>
+  <ul>{% for source in sources %}<li><a href="{{ source.url }}" rel="noopener">{{ source.title }}</a> · ID {{ source.id }} · {{ source.issuer }} · {{ source.edition }} · {{ source.checked_on|local_timestamp:lang }}<br>{{ source.source_kind }} · {{ source.scope_notes }} · {{ source.reuse_notes }}{% if source.source_kind == 'declared' %} · {{ source.rights_basis }} · {{ source.rights_reference }}{% endif %}</li>{% empty %}<li>{{ 'No records yet'|tr:lang }}</li>{% endfor %}</ul>
+  <p><a href="{% url 'curriculum-imports' %}">{{ 'Preview curriculum imports'|tr:lang }}</a></p>
+  <ul>{% for c in curricula %}{% if not c.synthetic %}<li>
+    {{ c.board }} · {{ c.version }} · {{ c.local_year }} · {{ c.publication|tr:lang }} · {{ c.coverage|tr:lang }} · {{ c.coverage_notes }}
+    {% if c.supersedes_id %}<span> · {{ 'Previous version'|tr:lang }} {{ c.supersedes.version }}</span>{% endif %}
+    {% if c.publication == 'draft' %}<form class="inline" method="post" action="{% url 'action' %}">{% csrf_token %}
+      <input type="hidden" name="action" value="publish"><input type="hidden" name="curriculum_id" value="{{ c.id }}">
+      <button>{{ 'Publish reviewed curriculum'|tr:lang }}</button></form>{% endif %}
+  </li>{% endif %}{% endfor %}</ul>
+  <h3>{{ 'Mapping corrections'|tr:lang }}</h3>
+  <ul>{% for c in corrections %}<li>{{ c.mapping.source.title_en }} → {{ c.target.title_en }} · {{ c.reason }} · {{ c.status|tr:lang }}
+    {% if c.status == 'pending' %}<form class="inline" method="post" action="{% url 'action' %}">{% csrf_token %}
+      <input type="hidden" name="action" value="resolve"><input type="hidden" name="correction_id" value="{{ c.id }}">
+      <button name="decision" value="accepted">{{ 'Accept proposal'|tr:lang }}</button>
+      <button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button></form>{% endif %}
+  </li>{% empty %}<li>{{ 'No records yet'|tr:lang }}</li>{% endfor %}</ul>
+</section>

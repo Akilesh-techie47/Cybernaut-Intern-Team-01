@@ -1,0 +1,39 @@
+# Candidate only: verify plan/schema in the owner's new workspace before use.
+services:
+  - type: web
+    name: curriculumbridge
+    rootDir: Month-3/CurriculumBridge AI
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /health/ready
+    autoDeployTrigger: "off"
+    envVars:
+      - key: CB_ENV
+        value: production
+      - key: CB_SECRET_KEY
+        sync: false
+      - key: CB_ML_TOKEN
+        sync: false
+      - key: CB_DB_PROVIDER
+        value: supabase
+      - key: CB_DB_HOST
+        sync: false
+      - key: CB_DB_PORT
+        sync: false
+      - key: CB_DB_NAME
+        sync: false
+      - key: CB_DB_USER
+        sync: false
+      - key: CB_DB_PASSWORD
+        sync: false
+      - key: CB_DB_SCHEMA
+        sync: false
+      - key: CB_DB_SSLMODE
+        value: verify-full
+      - key: CB_DB_SSLROOTCERT
+        sync: false
+      - key: CB_TRUST_PROXY_SSL
+        sync: false
+      - key: CB_EXPECTED_DB_HOST
+        sync: false

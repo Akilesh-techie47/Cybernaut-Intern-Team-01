@@ -1,0 +1,12 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}<h1>{{ 'Coverage report'|tr:lang }}</h1>
+<p>{{ 'Counts describe stored entries only. No global completeness is implied.'|tr:lang }}</p>
+<p>{{ 'Metadata entries'|tr:lang }} · {{ total }} | {{ 'Entries with outcomes'|tr:lang }} · {{ with_outcomes }} | {{ 'Reviewed bounded scopes'|tr:lang }} · {{ reviewed_scope }}</p>
+<p>{{ 'Source check stale'|tr:lang }} · {{ stale }} | {{ 'Outdated'|tr:lang }} · {{ outdated }}</p>
+<p>{{ 'Stale means the source check is over 365 days old. Outdated means the recorded effective end date has passed.'|tr:lang }}</p>
+{% for field,rows in dimensions %}<section class="card"><h2>{{ field|tr:lang }}</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="{{ field|tr:lang }}"><table><thead><tr><th>{{ 'Value'|tr:lang }}</th><th>{{ 'Metadata entries'|tr:lang }}</th><th>{{ 'Entries with outcomes'|tr:lang }}</th></tr></thead><tbody>
+{% for row in rows %}<tr>{% for key,value in row.items %}{% if key != 'total' and key != 'with_outcomes' %}<td>{% if field == 'source_url' and value %}<a href="{{ value }}">{{ value }}</a>{% else %}{{ value|default:'—' }}{% endif %}</td>{% endif %}{% endfor %}<td>{{ row.total }}</td><td>{{ row.with_outcomes }}</td></tr>{% endfor %}
+</tbody></table></div></section>{% endfor %}
+<section class="card"><h2>{{ 'Source availability'|tr:lang }}</h2>{% for k,values in capabilities %}<h3>{{ k|tr:lang }}</h3><ul>{% for value,count in values %}<li>{{ value|tr:lang }} · {{ count }}</li>{% endfor %}</ul>{% endfor %}</section>
+{% endblock %}

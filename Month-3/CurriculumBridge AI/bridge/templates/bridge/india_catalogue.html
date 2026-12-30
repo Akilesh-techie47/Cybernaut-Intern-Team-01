@@ -1,0 +1,44 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}
+<h1>{{ 'India curriculum register'|tr:lang }}</h1>
+<p>28 {{ 'States'|tr:lang }} · 8 {{ 'Union territories'|tr:lang }} · {{ listed_count }}/36 {{ 'Jurisdictions with directory listings'|tr:lang }}</p>
+<p class="notice">{{ 'Directory listings do not establish current school affiliation or syllabus coverage.'|tr:lang }}</p>
+<form method="get" class="card">
+<label>{{ 'Search'|tr:lang }}<input name="q" value="{{ query }}" maxlength="100"></label>
+<label>{{ 'State or union territory'|tr:lang }}<select name="jurisdiction"><option value="">{{ 'All'|tr:lang }}</option>
+{% for j in jurisdictions %}<option value="{{ j.code }}" {% if selected.code == j.code %}selected{% endif %}>{{ j.name }} · {{ j.kind|tr:lang }}</option>{% endfor %}</select></label>
+<label>{{ 'Authority'|tr:lang }}<select name="authority"><option value="">{{ 'All'|tr:lang }}</option>
+{% for a in authorities %}<option value="{{ a.pk }}" {% if authority_id == a.pk|stringformat:'s' %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
+<button>{{ 'Apply filters'|tr:lang }}</button></form>
+{% if selected %}
+<section class="card"><h2>{{ selected.name }}</h2><h3>{{ 'Regional directory listings'|tr:lang }}</h3>
+<ul>{% for a in regional %}<li>{{ a.name }} {% if a.website %}· <a href="{{ a.website }}">{{ 'Directory-reported website'|tr:lang }}</a>{% endif %} · <a href="{{ a.evidence_url }}">{{ 'Source evidence'|tr:lang }}</a></li>
+{% empty %}<li>{{ 'Regional source pending'|tr:lang }}</li>{% endfor %}</ul><h3>{{ 'Scoped authority references'|tr:lang }}</h3>
+<ul>{% for ref in references %}<li>{{ ref.authority.name }} · {{ ref.source_year }} · {{ ref.scope_note }} ·
+<a href="{{ ref.source_url }}">{{ 'Source evidence'|tr:lang }}</a> · {{ ref.review_status|tr:lang }}</li>
+{% empty %}<li>{{ 'No scoped authority references'|tr:lang }}</li>{% endfor %}</ul></section>
+{% endif %}
+<section class="card"><h2>{{ 'National bodies and examinations'|tr:lang }}</h2>
+<p>{{ 'Verify school affiliation separately. NCERT provides resources. NTSE is an examination with current availability unverified.'|tr:lang }}</p>
+<ul>{% for a in national %}<li>{{ a.name }} · {{ a.kind|tr:lang }} · <a href="{{ a.evidence_url }}">{{ 'Source evidence'|tr:lang }}</a></li>{% endfor %}</ul></section>
+<section class="card"><h2>{{ 'Source scope'|tr:lang }}</h2>
+{% for s in scopes %}<article class="card"><h3>{{ s.authority.name }} · {{ s.subject }} · {{ s.local_stage }}</h3>
+<p>{{ s.jurisdiction.name|default:'India' }} · {{ s.programme }} · {{ s.edition }} · {{ s.language }} · {{ s.review_status|tr:lang }}</p>
+<p>{{ 'Academic year'|tr:lang }} · {{ s.academic_year|default:'Unknown' }} · {{ 'Effective dates'|tr:lang }} ·
+{{ s.effective_from|default:'Unknown' }} – {{ s.effective_to|default:'Unknown' }}</p>
+<p><a href="{{ s.source_url }}">{{ 'Source evidence'|tr:lang }}</a> · {{ s.source_kind|tr:lang }} · {{ s.checked_on }}</p>
+<p>{{ s.notes }}</p>
+{% if user.profile.role == 'coordinator' and s.review_status == 'pending' %}
+<form method="post" action="{% url 'india-scope-review' s.pk %}">{% csrf_token %}
+<label>{{ 'Review note'|tr:lang }}<input name="note" maxlength="500" required></label>
+<button name="decision" value="reviewed">{{ 'Review source scope'|tr:lang }}</button>
+<button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button></form>
+{% elif s.review %}<p>{{ s.review.note }}</p>{% endif %}
+{% if s.catalogue_entry and s.catalogue_entry.is_current %}<a href="{% url 'catalogue-detail' s.catalogue_entry_id %}">{{ 'Stored outcome annotations'|tr:lang }}</a>
+{% else %}<p>{{ 'No linked outcome records'|tr:lang }}</p>{% endif %}</article>
+{% empty %}<p>{{ 'No matching entries'|tr:lang }}</p>{% endfor %}</section>
+<section class="card"><h2>{{ 'Jurisdiction coverage matrix'|tr:lang }}</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="{{ 'Jurisdiction coverage matrix'|tr:lang }}"><table>
+<thead><tr><th>{{ 'State or union territory'|tr:lang }}</th><th>{{ 'Directory listings'|tr:lang }}</th><th>{{ 'Scoped authority references'|tr:lang }}</th><th>{{ 'Source scopes'|tr:lang }}</th><th>{{ 'Outcome records'|tr:lang }}</th></tr></thead>
+<tbody>{% for j in jurisdictions %}<tr><th><a href="?jurisdiction={{ j.code }}">{{ j.name }}</a></th><td>{{ j.listing_count }}</td><td>{{ j.reference_count }}</td><td>{{ j.scope_count }}</td><td>{{ j.outcome_count }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

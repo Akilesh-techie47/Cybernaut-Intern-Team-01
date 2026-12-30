@@ -1,0 +1,15 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}
+<p class="eyebrow">CurriculumBridge AI</p>
+<h1>{{ 'Learning continuity'|tr:lang }}</h1>
+<section class="card" style="max-width:480px">
+  <h2>{{ 'Sign in'|tr:lang }}</h2>
+  {% if form.errors %}<p id="signin-error" role="alert" class="notice error">{{ 'Sign in failed. Check your username and password.'|tr:lang }}</p>{% endif %}
+  <form method="post" {% if form.errors %}aria-describedby="signin-error"{% endif %}>{% csrf_token %}
+    <label for="id_username">{{ 'Username'|tr:lang }}</label>{{ form.username }}
+    <label for="id_password">{{ 'Password'|tr:lang }}</label>{{ form.password }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <p><button>{{ 'Sign in'|tr:lang }}</button></p>
+  </form>
+</section>
+{% endblock %}

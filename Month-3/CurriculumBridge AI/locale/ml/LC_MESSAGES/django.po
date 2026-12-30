@@ -1,0 +1,101 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: ml\n"
+
+msgid "Dashboard"
+msgstr "ഡാഷ്ബോർഡ്"
+
+msgid "Curriculum catalogue"
+msgstr "പാഠ്യപദ്ധതി പട്ടിക"
+
+msgid "Navigation"
+msgstr "നാവിഗേഷൻ"
+
+msgid "Skip to content"
+msgstr "ഉള്ളടക്കത്തിലേക്ക് പോകുക"
+
+msgid "Sign in"
+msgstr "സൈൻ ഇൻ"
+
+msgid "Sign out"
+msgstr "സൈൻ ഔട്ട്"
+
+msgid "Username"
+msgstr "ഉപയോക്തൃനാമം"
+
+msgid "Password"
+msgstr "പാസ്‌വേഡ്"
+
+msgid "Language"
+msgstr "ഭാഷ"
+
+msgid "Save"
+msgstr "സേവ് ചെയ്യുക"
+
+msgid "Transfer cases"
+msgstr "മാറ്റ രേഖകൾ"
+
+msgid "New transfer"
+msgstr "പുതിയ മാറ്റം"
+
+msgid "Student ID"
+msgstr "വിദ്യാർത്ഥി ഐഡി"
+
+msgid "Assigned learners"
+msgstr "നിയോഗിച്ച വിദ്യാർത്ഥികൾ"
+
+msgid "Gap report"
+msgstr "പഠന വിടവ് റിപ്പോർട്ട്"
+
+msgid "Evidence"
+msgstr "തെളിവ്"
+
+msgid "Prerequisites"
+msgstr "മുൻവ്യവസ്ഥകൾ"
+
+msgid "Learning plan"
+msgstr "പഠന പദ്ധതി"
+
+msgid "Preview plan"
+msgstr "പദ്ധതി പ്രിവ്യൂ"
+
+msgid "Save draft"
+msgstr "കരട് സേവ് ചെയ്യുക"
+
+msgid "Approve"
+msgstr "അംഗീകരിക്കുക"
+
+msgid "Reject"
+msgstr "നിരസിക്കുക"
+
+msgid "Diagnostic"
+msgstr "നിർണയ മൂല്യനിർണയം"
+
+msgid "Submit answers"
+msgstr "ഉത്തരങ്ങൾ സമർപ്പിക്കുക"
+
+msgid "Progress"
+msgstr "പുരോഗതി"
+
+msgid "Secure"
+msgstr "ഉറപ്പായത്"
+
+msgid "Practice"
+msgstr "പരിശീലനം"
+
+msgid "Untested"
+msgstr "ഇനിയും പരിശോധിച്ചിട്ടില്ല"
+
+msgid "Review"
+msgstr "അവലോകനം"
+
+msgid "India curriculum register"
+msgstr "ഇന്ത്യൻ പാഠ്യപദ്ധതി രജിസ്റ്റർ"
+
+msgid "Apply filters"
+msgstr "ഫിൽട്ടറുകൾ പ്രയോഗിക്കുക"
+
+msgid "Interface translations cover core navigation only. Learning content may appear in English."
+msgstr "പ്രധാന നാവിഗേഷന് വിവർത്തനമുണ്ട്. പഠന ഉള്ളടക്കം ഇംഗ്ലീഷിലായിരിക്കാം."
+
+msgid "Demo learning translations are author supplied and await teacher review."
+msgstr "മാതൃകാ പഠന വിവർത്തനങ്ങൾ രചയിതാവ് നൽകിയതാണ്. അധ്യാപക അവലോകനം ബാക്കിയാണ്."

@@ -1,0 +1,9 @@
+{% load bridge_labels %}
+<h3>{{ 'Concept evidence'|tr:lang }}</h3>
+<p>{{ 'Total concepts'|tr:lang }}: {{ report.concepts.total }}</p>
+{% for label, count in concept_rows %}
+  <div class="metric">
+    <span>{{ label|tr:lang }} · {{ count }} / {{ report.concepts.total }}</span>
+    {% if report.concepts.total %}<progress max="{{ report.concepts.total }}" value="{{ count }}" aria-label="{{ label|tr:lang }}"></progress>{% endif %}
+  </div>
+{% endfor %}

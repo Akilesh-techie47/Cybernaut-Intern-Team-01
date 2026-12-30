@@ -1,0 +1,10 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}{% if entry %}<h1>{{ 'Review entry'|tr:lang }}</h1><p>{{ entry.programme }} · {{ entry.local_stage }} · {{ entry.edition }}</p><p><a href="{{ entry.source_url }}">{{ 'Official source'|tr:lang }}</a></p>
+{% else %}<h1>{{ 'Import catalogue metadata'|tr:lang }}</h1><p>{{ 'Preview checks metadata only. Import creates a pending entry.'|tr:lang }}</p><p>{{ 'See README for the JSON format.'|tr:lang }}</p>{% endif %}
+{% if error %}<p class="notice error" role="alert">{{ error|tr:lang }}</p>{% endif %}
+{% if preview %}<section class="card"><h2>{{ 'Preview'|tr:lang }}</h2><pre class="code-preview">{{ preview }}</pre></section>{% endif %}
+<form class="card" method="post">{% csrf_token %}
+{% if entry %}<label>{{ 'Review note'|tr:lang }}<textarea name="note" required maxlength="500"></textarea></label><button name="decision" value="reviewed">{{ 'Mark reviewed'|tr:lang }}</button> <button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button>
+{% else %}<label>{{ 'Catalogue JSON'|tr:lang }}<textarea name="metadata" rows="14" required maxlength="65536">{{ raw }}</textarea></label>
+<button name="operation" value="preview">{{ 'Preview'|tr:lang }}</button> <button name="operation" value="import">{{ 'Import'|tr:lang }}</button>{% endif %}
+</form>{% endblock %}

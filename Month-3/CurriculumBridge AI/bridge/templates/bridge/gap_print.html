@@ -1,0 +1,23 @@
+{% load bridge_labels learning_tags static %}
+<!doctype html>
+<html lang="{{ lang }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ 'Gap report'|tr:lang }}</title><link rel="stylesheet" href="{% static 'bridge/site.css' %}">
+<style>
+@page{size:A4;margin:12mm}
+body{background:white;color:#17242b;font:11pt/1.35 system-ui,"Nirmala UI",sans-serif}
+main{max-width:none;padding:0}h1{font-size:19pt;margin:0 0 5pt}h1::after{display:none}
+table{font-size:9pt;table-layout:fixed;width:100%}td,th{padding:4pt;overflow-wrap:anywhere}
+tr{break-inside:avoid}p{margin:4pt 0}.print-actions{margin-bottom:12pt}
+@media print{.print-actions{display:none!important}body{color:#17242b!important;background:white!important}}
+</style></head><body><main>
+<div class="print-actions"><a href="{% url 'transfer-page' transfer.id %}">{{ 'Back'|tr:lang }}</a> <button type="button" onclick="window.print()">{{ 'Print report'|tr:lang }}</button></div>
+<h1>{{ 'Gap report'|tr:lang }}</h1>
+<p>{{ transfer.learner.synthetic_id }} · {{ transfer.learner.previous.board }} {{ transfer.learner.previous.local_year }} ({{ transfer.learner.previous.version }}) → {{ transfer.learner.receiving.board }} {{ transfer.learner.receiving.local_year }} ({{ transfer.learner.receiving.version }})</p>
+<p>{{ 'Curriculum coverage is partial. Missing mappings may reflect incomplete sources.'|tr:lang }}</p>
+<table><thead><tr><th>{{ 'Concept'|tr:lang }}</th><th>{{ 'Evidence'|tr:lang }}</th><th>{{ 'Prerequisites'|tr:lang }}</th></tr></thead><tbody>
+{% for c in rows %}<tr><td>{% learning_title c lang %}<br>{{ c.code }} · {{ c.version }}{% if c.source %}<br>{{ c.source.title }}{% endif %}</td>
+<td>{{ c.evidence_status|tr:lang }}<br>{% for a in c.answers %}#{{ a.question_id }} {% if a.correct %}{{ 'Yes'|tr:lang }}{% else %}{{ 'No'|tr:lang }}{% endif %} {% endfor %}</td>
+<td>{% for p in c.prerequisites %}{% if lang == 'ta' %}{{ p.title_ta }}{% else %}{{ p.title_en }}{% endif %} · {{ p.status|tr:lang }}<br>{% empty %}—{% endfor %}</td></tr>{% endfor %}
+</tbody></table>
+{% if remaining %}<p>{{ remaining }} {{ 'Additional concepts appear in the full report'|tr:lang }}.</p>{% endif %}
+</main></body></html>

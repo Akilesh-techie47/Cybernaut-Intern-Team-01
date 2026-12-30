@@ -1,0 +1,70 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}
+<h1>{{ 'Compare catalogue entries'|tr:lang }}</h1>
+<p>{{ 'Choose the same subject. Stage names are local and do not establish equivalence.'|tr:lang }}</p>
+{% if error %}<p role="alert" class="error notice">{{ error|tr:lang }}</p>{% endif %}
+<form class="card" method="get">
+<label>{{ 'First entry'|tr:lang }}<select name="left" required><option value="">—</option>{% for e in entries %}<option value="{{ e.pk }}" {% if selected.0.pk == e.pk %}selected{% endif %}>{{ e.subject }} · {{ e.programme }} · {{ e.local_stage }} · {{ e.edition }} · {{ e.region }}</option>{% endfor %}</select></label>
+<label>{{ 'Second entry'|tr:lang }}<select name="right" required><option value="">—</option>{% for e in entries %}<option value="{{ e.pk }}" {% if selected.1.pk == e.pk %}selected{% endif %}>{{ e.subject }} · {{ e.programme }} · {{ e.local_stage }} · {{ e.edition }} · {{ e.region }}</option>{% endfor %}</select></label>
+<button>{{ 'Compare'|tr:lang }}</button></form>
+{% if selected %}
+<p class="notice">{{ 'Suggestions require human review. Missing annotations do not establish a learning gap.'|tr:lang }}</p>
+{% if different_versions %}<p>{{ 'The recorded edition labels differ. Check each source before interpreting differences.'|tr:lang }}</p>{% endif %}
+{% if sparse %}<p class="notice">{{ 'Evidence is sparse. There may be too few annotations or no reviewed shared pairs to compare sequence or scope.'|tr:lang }}</p>{% endif %}
+<p>{{ 'An unmatched annotation is absent from the imported comparison data. It does not establish that a curriculum does not teach it.'|tr:lang }}</p>
+<div class="grid">{% for entry,target,items in sides %}<section class="card">
+<h2>{{ entry.programme }} · {{ entry.local_stage }}</h2>
+<p>{{ entry.authority }} · {{ entry.edition }} · {{ 'Revision'|tr:lang }} {{ entry.revision }}</p>
+<p><a href="{{ entry.source_url }}">{{ entry.source_locator }}</a> · {{ entry.checked_on|local_timestamp:lang }}</p>
+<p>{{ entry.get_content_scope_display|tr:lang }} · {{ entry.get_review_status_display|tr:lang }}</p>
+{% if entry.stale %}<p>{{ 'Source check stale'|tr:lang }}</p>{% endif %}
+{% if entry.outdated %}<p>{{ 'Outdated'|tr:lang }}</p>{% endif %}
+{% if not entry.effective_from and not entry.effective_to %}<p>{{ 'Effective dates unknown'|tr:lang }}</p>{% endif %}
+<p>{{ entry.summary }}</p>
+<h3>{{ 'Outcome comparison'|tr:lang }}</h3>
+{% for item in items %}<article><h4>{{ item.outcome.code }} · {% if item.status == 'differently_sequenced' %}{{ 'Differently sequenced'|tr:lang }}{% else %}{{ item.status|tr:lang }}{% endif %}</h4>
+<p>{{ item.outcome.summary }} · {{ item.outcome.locator }}</p>
+<p>{{ 'Strand'|tr:lang }} · {{ item.outcome.strand|default:'—' }} · {{ 'Annotation review'|tr:lang }} · {{ item.outcome.review_state|tr:lang }}</p>
+{% if item.outcome.sequence_evidence %}<p>{{ 'Sequence evidence'|tr:lang }} · {{ item.outcome.sequence }} · {{ item.outcome.sequence_evidence }}</p>{% endif %}
+{% for match in item.matches %}<p>{{ 'Reviewed pair'|tr:lang }} · {{ match.code }} · {{ match.locator }}</p>{% endfor %}
+{% if item.status == 'unique' %}<p>{{ 'Target evidence'|tr:lang }} · {{ item.absence.target_locator }} · {{ item.absence.note }}</p>{% endif %}
+{% if can_record_absence and target.content_scope == 'reviewed_scope' and item.status == 'unverified' %}
+<form method="post" action="{% url 'catalogue-comparison-review' %}">{% csrf_token %}
+<input type="hidden" name="action" value="absence"><input type="hidden" name="left" value="{{ selected.0.pk }}"><input type="hidden" name="right" value="{{ selected.1.pk }}">
+<input type="hidden" name="outcome" value="{{ item.outcome.pk }}"><input type="hidden" name="target" value="{{ target.pk }}">
+<label>{{ 'Target source locator'|tr:lang }}<input name="locator" maxlength="240" required></label>
+<label>{{ 'Review note'|tr:lang }}<input name="note" maxlength="500" required></label>
+<button>{{ 'Record absence within target scope'|tr:lang }}</button></form>{% endif %}
+</article>{% empty %}<p>{{ 'No stored outcomes'|tr:lang }}</p>{% endfor %}
+</section>{% endfor %}</div>
+{% if can_suggest %}<section class="card"><h2>{{ 'Review any outcome pair'|tr:lang }}</h2>
+<p>{{ 'Compare the cited scope before confirming a shared outcome, including across languages.'|tr:lang }}</p>
+<form method="post" action="{% url 'catalogue-comparison-review' %}">{% csrf_token %}
+<input type="hidden" name="left" value="{{ selected.0.pk }}"><input type="hidden" name="right" value="{{ selected.1.pk }}">
+<label>{{ selected.0.programme }} · {{ selected.0.edition }}<select name="left_outcome" required><option value="">—</option>{% for o in selected.0.outcomes.all %}<option value="{{ o.pk }}">{{ o.code }} · {{ o.summary }} · {{ o.locator }}</option>{% endfor %}</select></label>
+<label>{{ selected.1.programme }} · {{ selected.1.edition }}<select name="right_outcome" required><option value="">—</option>{% for o in selected.1.outcomes.all %}<option value="{{ o.pk }}">{{ o.code }} · {{ o.summary }} · {{ o.locator }}</option>{% endfor %}</select></label>
+<label>{{ 'Review note'|tr:lang }}<input name="note" required maxlength="500"></label>
+<button name="action" value="suggest">{{ 'Save curator suggestion'|tr:lang }}</button>
+{% if can_confirm %}<button name="decision" value="verified">{{ 'Confirm shared outcome'|tr:lang }}</button>
+<button name="decision" value="rejected">{{ 'Reject pair'|tr:lang }}</button>{% endif %}</form></section>{% endif %}
+<section class="card"><h2>{{ 'Recorded curator suggestions'|tr:lang }}</h2>
+<p>{{ 'Suggestions are hypotheses and do not verify a mapping.'|tr:lang }}</p>
+{% for c in curated %}<article><p><a href="{{ c.left.entry.source_url }}">{{ c.left.entry.authority }} · {{ c.left.entry.edition }}</a> · {{ c.left.code }} · {{ c.left.locator }}</p>
+<p><a href="{{ c.right.entry.source_url }}">{{ c.right.entry.authority }} · {{ c.right.entry.edition }}</a> · {{ c.right.code }} · {{ c.right.locator }}</p>
+<p>{{ c.rationale }} · {{ c.created_by.username }}</p></article>
+{% empty %}<p>{{ 'No recorded curator suggestions'|tr:lang }}</p>{% endfor %}</section>
+<section class="card"><h2>{{ 'Suggestions for human review'|tr:lang }}</h2>
+<p>{{ 'Shared words in stored annotations suggest candidates only. Different languages are not matched automatically. Reviews do not change learner plans.'|tr:lang }}</p>
+{% for s in suggestions %}<article><h3>{{ s.a.code }} · {{ s.b.code }}</h3>
+<p>{{ selected.0.authority }} · {{ selected.0.edition }} / {{ selected.1.authority }} · {{ selected.1.edition }}</p>
+<p>{{ s.a.summary }} / {{ s.b.summary }}</p><p>{{ 'Shared words'|tr:lang }} · {{ s.overlap|join:", " }}</p>
+{% if s.review %}<p>{{ s.review.decision|tr:lang }} · {{ s.review.note }} · {{ s.review.reviewer.username }}</p>
+{% elif s.can_review %}<form method="post" action="{% url 'catalogue-comparison-review' %}">{% csrf_token %}
+<input type="hidden" name="left" value="{{ selected.0.pk }}"><input type="hidden" name="right" value="{{ selected.1.pk }}">
+<input type="hidden" name="left_outcome" value="{{ s.a.pk }}"><input type="hidden" name="right_outcome" value="{{ s.b.pk }}">
+<label>{{ 'Review note'|tr:lang }}<input name="note" required maxlength="500"></label>
+<button name="decision" value="verified">{{ 'Confirm shared outcome'|tr:lang }}</button> <button name="decision" value="rejected">{{ 'Reject pair'|tr:lang }}</button></form>
+{% else %}<p>{{ 'Pending human review. Both entries must be reviewed and not known to be outdated before a pair can be verified.'|tr:lang }}</p>{% endif %}
+</article>{% empty %}<p>{{ 'No shared-word suggestions from stored annotations.'|tr:lang }}</p>{% endfor %}
+</section>
+{% endif %}{% endblock %}

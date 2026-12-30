@@ -1,0 +1,101 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: bn\n"
+
+msgid "Dashboard"
+msgstr "ড্যাশবোর্ড"
+
+msgid "Curriculum catalogue"
+msgstr "পাঠ্যক্রম তালিকা"
+
+msgid "Navigation"
+msgstr "নেভিগেশন"
+
+msgid "Skip to content"
+msgstr "বিষয়বস্তুতে যান"
+
+msgid "Sign in"
+msgstr "সাইন ইন"
+
+msgid "Sign out"
+msgstr "সাইন আউট"
+
+msgid "Username"
+msgstr "ব্যবহারকারীর নাম"
+
+msgid "Password"
+msgstr "পাসওয়ার্ড"
+
+msgid "Language"
+msgstr "ভাষা"
+
+msgid "Save"
+msgstr "সংরক্ষণ করুন"
+
+msgid "Transfer cases"
+msgstr "স্থানান্তর রেকর্ড"
+
+msgid "New transfer"
+msgstr "নতুন স্থানান্তর"
+
+msgid "Student ID"
+msgstr "শিক্ষার্থীর পরিচয়"
+
+msgid "Assigned learners"
+msgstr "নির্ধারিত শিক্ষার্থী"
+
+msgid "Gap report"
+msgstr "শেখার ব্যবধান প্রতিবেদন"
+
+msgid "Evidence"
+msgstr "প্রমাণ"
+
+msgid "Prerequisites"
+msgstr "পূর্বশর্ত"
+
+msgid "Learning plan"
+msgstr "শেখার পরিকল্পনা"
+
+msgid "Preview plan"
+msgstr "পরিকল্পনার পূর্বরূপ"
+
+msgid "Save draft"
+msgstr "খসড়া সংরক্ষণ"
+
+msgid "Approve"
+msgstr "অনুমোদন করুন"
+
+msgid "Reject"
+msgstr "প্রত্যাখ্যান করুন"
+
+msgid "Diagnostic"
+msgstr "নির্ণায়ক মূল্যায়ন"
+
+msgid "Submit answers"
+msgstr "উত্তর জমা দিন"
+
+msgid "Progress"
+msgstr "অগ্রগতি"
+
+msgid "Secure"
+msgstr "নিশ্চিত"
+
+msgid "Practice"
+msgstr "অনুশীলন"
+
+msgid "Untested"
+msgstr "এখনও পরীক্ষা হয়নি"
+
+msgid "Review"
+msgstr "পর্যালোচনা"
+
+msgid "India curriculum register"
+msgstr "ভারতীয় পাঠ্যক্রম নিবন্ধন"
+
+msgid "Apply filters"
+msgstr "ফিল্টার প্রয়োগ করুন"
+
+msgid "Interface translations cover core navigation only. Learning content may appear in English."
+msgstr "মূল নেভিগেশনের অনুবাদ আছে। শেখার বিষয়বস্তু ইংরেজিতে হতে পারে।"
+
+msgid "Demo learning translations are author supplied and await teacher review."
+msgstr "নমুনা শেখার অনুবাদ লেখকের দেওয়া। শিক্ষকের পর্যালোচনা বাকি আছে।"

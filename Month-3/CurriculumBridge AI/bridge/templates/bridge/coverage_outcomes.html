@@ -1,0 +1,51 @@
+{% load bridge_labels %}
+{% for o in c.coverage %}
+  <article>
+    <strong>{% if lang == 'ta' and o.summary_ta %}{{ o.summary_ta }}{% else %}{{ o.summary_en }}{% endif %}</strong>
+    <p><span class="pill">{{ o.classification|tr:lang }}</span> · {{ o.reason|tr:lang }}</p>
+    {% if o.review %}<p>{{ 'Teacher review'|tr:lang }} #{{ o.review.id }} · {{ o.review.created_at }}
+      {% if o.review.source_title %} · {{ o.review.source_title }} / {{ o.review.source_title_ta }} · {{ o.review.source_version }}
+        {% if o.review.source_url %} · <a href="{{ o.review.source_url }}">{{ 'Prior source'|tr:lang }}</a> {{ o.review.source_locator }}{% endif %}
+      {% endif %}</p>{% endif %}
+    {% if o.source_url %}<p><a href="{{ o.source_url }}">{{ 'Source'|tr:lang }}</a> · {{ o.locator }}</p>{% endif %}
+    {% for m in o.candidates %}
+      <p>{{ m.title }} / {{ m.title_ta }} · {{ m.version }} · {{ m.status|tr:lang }} · {{ m.relation|tr:lang }}
+        {% if m.score != None %} · {{ 'Similarity score'|tr:lang }} {{ m.score|floatformat:2 }} · {{ m.confidence|tr:lang }}{% endif %}
+        {% if m.source_url %} · <a href="{{ m.source_url }}">{{ 'Prior source'|tr:lang }}</a>{% endif %}</p>
+      <details><summary>{{ 'Reject mapping for this transfer'|tr:lang }}</summary>
+        <form method="post" action="{% url 'action' %}">{% csrf_token %}
+          <input type="hidden" name="action" value="coverage_review"><input type="hidden" name="transfer_id" value="{{ transfer.pk }}">
+          <input type="hidden" name="target_id" value="{{ c.id }}"><input type="hidden" name="target_outcome_id" value="{{ o.outcome_id|default_if_none:'' }}">
+          <input type="hidden" name="mapping_id" value="{{ m.id }}"><input type="hidden" name="classification" value="rejected">
+          <label for="reject-{{ c.id }}-{{ o.code }}-{{ m.id }}">{{ 'Rationale'|tr:lang }}</label>
+          <input id="reject-{{ c.id }}-{{ o.code }}-{{ m.id }}" name="rationale" maxlength="500" required>
+          <button>{{ 'Reject'|tr:lang }}</button>
+        </form>
+      </details>
+    {% endfor %}
+    <details><summary>{{ 'Review outcome coverage'|tr:lang }}</summary>
+      <p>{{ 'Earlier and later describe prior coverage relative to the receiving curriculum.'|tr:lang }}</p>
+      <form method="post" action="{% url 'action' %}">{% csrf_token %}
+        <input type="hidden" name="action" value="coverage_review"><input type="hidden" name="transfer_id" value="{{ transfer.pk }}">
+        <input type="hidden" name="target_id" value="{{ c.id }}"><input type="hidden" name="target_outcome_id" value="{{ o.outcome_id|default_if_none:'' }}">
+        <label for="class-{{ c.id }}-{{ o.code }}">{{ 'Comparison type'|tr:lang }}</label>
+        <select id="class-{{ c.id }}-{{ o.code }}" name="classification">
+          <option value="uncertain">{{ 'uncertain'|tr:lang }}</option><option value="shared">{{ 'shared'|tr:lang }}</option>
+          <option value="earlier">{{ 'earlier'|tr:lang }}</option><option value="later">{{ 'later'|tr:lang }}</option>
+          {% if transfer.learner.previous.coverage == 'complete' %}<option value="missing">{{ 'missing'|tr:lang }}</option>{% endif %}
+        </select>
+        <label for="src-{{ c.id }}-{{ o.code }}">{{ 'Prior concept'|tr:lang }}</label>
+        <select id="src-{{ c.id }}-{{ o.code }}" name="source_id"><option value="">—</option>
+          {% for prior in prior_concepts %}<option value="{{ prior.id }}">{{ prior.title_en }} / {{ prior.title_ta }}</option>{% endfor %}
+        </select>
+        <label for="out-{{ c.id }}-{{ o.code }}">{{ 'Source outcome'|tr:lang }}</label>
+        <select id="out-{{ c.id }}-{{ o.code }}" name="source_outcome_id"><option value="">—</option>
+          {% for prior in prior_concepts %}{% for po in prior.outcomes.all %}<option value="{{ po.id }}">{{ prior.code }} · {{ po.summary_en }}</option>{% endfor %}{% endfor %}
+        </select>
+        <label for="why-{{ c.id }}-{{ o.code }}">{{ 'Rationale'|tr:lang }}</label>
+        <input id="why-{{ c.id }}-{{ o.code }}" name="rationale" maxlength="500" required>
+        <button>{{ 'Save coverage review'|tr:lang }}</button>
+      </form>
+    </details>
+  </article>
+{% endfor %}

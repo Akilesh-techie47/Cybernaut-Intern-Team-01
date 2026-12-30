@@ -1,0 +1,5 @@
+-r requirements-lock.txt
+gunicorn==23.0.0
+packaging==25.0
+typing_extensions==4.14.1
+psycopg[binary]==3.2.9

@@ -1,0 +1,27 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels learning_tags %}
+{% block content %}
+<p class="eyebrow">{{ transfer.learner.synthetic_id }}</p>
+<h1>{{ 'Preview plan'|tr:lang }}</h1>
+<section class="card">
+  <p>{{ 'Review suggested items before saving a draft.'|tr:lang }}</p>
+  {% if unconfirmed %}<aside class="notice"><h2>{{ 'Unconfirmed prerequisites'|tr:lang }}</h2>
+    <p>{{ 'Only verified links determine plan order.'|tr:lang }}</p>
+    <ul>{% for e in unconfirmed %}<li>{% if lang == 'ta' %}{{ e.before.title_ta }} → {{ e.after.title_ta }}{% else %}{{ e.before.title_en }} → {{ e.after.title_en }}{% endif %} · {{ e.status|tr:lang }} · {{ e.evidence }}</li>{% endfor %}</ul>
+  </aside>{% endif %}
+  <form method="post" action="{% url 'action' %}">{% csrf_token %}
+    <input type="hidden" name="action" value="save_preview"><input type="hidden" name="transfer_id" value="{{ transfer.id }}"><input type="hidden" name="version" value="{{ version }}">
+    <ol>{% for item in items %}<li><strong>{% learning_title item.concept lang %}</strong>
+      <input type="hidden" name="concept_id" value="{{ item.id }}">
+      <p>{% learning_reason item.reason item.concept lang %}</p>
+      {% for o in item.coverage %}<p>{{ 'Curriculum match'|tr:lang }} · {{ o.classification|tr:lang }} · {{ o.reason|tr:lang }}</p>{% endfor %}
+      {% for d in item.required_for %}<p>{{ 'Required before'|tr:lang }} · {% if lang == 'ta' %}{{ d.title_ta }}{% else %}{{ d.title_en }}{% endif %}</p>{% endfor %}
+      {% if item.concept.curriculum.source %}<p><a href="{{ item.concept.curriculum.source.url }}">{{ item.concept.curriculum.source.title }}</a> · {{ item.concept.curriculum.version }}</p>{% endif %}
+      {% for p in item.prerequisite_details %}<p>{{ 'Verified prerequisite'|tr:lang }} · {% if lang == 'ta' %}{{ p.title_ta }}{% else %}{{ p.title_en }}{% endif %} · {{ p.evidence }}</p>{% endfor %}
+      {% for m in item.mappings %}<p>{{ 'Reviewed comparison'|tr:lang }} · {{ m.title }} · {{ m.version }} · {{ m.relation|tr:lang }}</p>{% endfor %}
+      {% for a in item.evidence %}<p><small>{% if lang == 'ta' %}{{ a.prompt_ta }}{% else %}{{ a.prompt_en }}{% endif %} · {{ 'Answer'|tr:lang }} {{ a.answer }}</small></p>{% endfor %}
+    </li>{% empty %}<li>{{ 'No records yet'|tr:lang }}</li>{% endfor %}</ol>
+    {% if items %}<button>{{ 'Save draft'|tr:lang }}</button>{% endif %}
+    <a class="button" href="{% url 'transfer-page' transfer.id %}">{{ 'Review'|tr:lang }}</a>
+  </form>
+</section>
+{% endblock %}

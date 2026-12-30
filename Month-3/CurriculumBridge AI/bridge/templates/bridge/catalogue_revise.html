@@ -1,0 +1,9 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}<h1>{{ 'Update metadata'|tr:lang }}</h1>
+<p>{{ entry.programme }} · {{ entry.local_stage }} · {{ entry.edition }}</p>
+<p>{{ 'Saving creates a new pending revision. Previous reviews remain in history.'|tr:lang }}</p>
+{% if error %}<p class="notice error" role="alert">{{ error|tr:lang }}</p>{% endif %}
+{% if preview %}<section class="card"><h2>{{ 'Preview'|tr:lang }}</h2><pre class="code-preview">{{ preview }}</pre></section>{% endif %}
+<form class="card" method="post">{% csrf_token %}<label>{{ 'Catalogue JSON'|tr:lang }}<textarea name="metadata" required rows="20" maxlength="65536">{{ raw }}</textarea></label>
+<button name="operation" value="preview">{{ 'Preview'|tr:lang }}</button> <button name="operation" value="save">{{ 'Save revision'|tr:lang }}</button></form>
+{% endblock %}

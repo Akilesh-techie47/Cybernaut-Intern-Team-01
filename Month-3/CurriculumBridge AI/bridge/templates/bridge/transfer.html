@@ -1,0 +1,182 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels learning_tags %}
+{% block content %}
+<p id="update-notice" class="notice no-print" hidden role="status">{{ 'New information is available.'|tr:lang }} <a href="">{{ 'Reload this page'|tr:lang }}</a></p>
+<p id="access-notice" class="notice error no-print" hidden role="alert">{{ 'Access to this page has changed.'|tr:lang }} <a href="{% url 'login' %}?next={% url 'transfer-page' transfer.id %}">{{ 'Sign in again'|tr:lang }}</a></p>
+<script>
+  (() => {
+    let checking = false;
+    const timer = setInterval(async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const response = await fetch('/api/transfers/{{ transfer.id }}/revision', {cache:'no-store'});
+        if ([401, 403, 404].includes(response.status)) {
+          clearInterval(timer);
+          document.getElementById('access-notice').hidden = false;
+          return;
+        }
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.revision !== '{{ revision }}') {
+          // Leave focus, reading position and unsaved form values untouched.
+          clearInterval(timer);
+          document.getElementById('update-notice').hidden = false;
+        }
+      } catch (_) { /* The next poll retries. */ }
+      finally { checking = false; }
+    }, 5000);
+  })();
+</script>
+<p class="eyebrow"><a href="/">{{ 'Dashboard'|tr:lang }}</a> / {{ transfer.learner.synthetic_id }}</p>
+<h1>{{ transfer.learner.synthetic_id }}</h1>
+<p class="muted">{% if transfer.learner.receiving.local_year %}{{ transfer.learner.receiving.local_year }}{% else %}{{ 'Grade'|tr:lang }} {{ transfer.learner.grade }}{% endif %} · {{ transfer.learner.previous.board }} {{ transfer.learner.previous.version }} → {{ transfer.learner.receiving.board }} {{ transfer.learner.receiving.version }}</p>
+<section class="card"><h2>{{ 'Journey context'|tr:lang }}</h2>
+<p>{{ transfer.get_journey_display|tr:lang }}{% if role == 'teacher' %} · {{ transfer.journey_note }}{% endif %}</p>
+{% for curriculum in journey_curricula %}<p>{% if forloop.first %}{{ 'Prior curriculum'|tr:lang }}{% else %}{{ 'Receiving curriculum'|tr:lang }}{% endif %} · {{ curriculum.board }} · {{ curriculum.jurisdiction|default:'—' }} ·
+{{ curriculum.programme|default:'—' }} · {% if curriculum.local_year %}{{ curriculum.local_year }}{% else %}{{ curriculum.grade|default:'—' }}{% endif %} · {{ curriculum.version }} ·
+{{ curriculum.subject }} · {{ curriculum.language }}</p>{% endfor %}
+<p>{{ 'Local year labels do not establish international grade equivalence.'|tr:lang }}</p></section>
+{% if role == 'teacher' %}
+  <p class="notice">{{ 'A curriculum match describes prior coverage. Diagnostic answers provide evidence of understanding.'|tr:lang }}</p>
+  {% include 'bridge/learner_summary.html' %}
+  <section class="card"><h2>{{ 'Curriculum comparison'|tr:lang }}</h2>
+    {% if transfer.learner.previous.coverage == 'partial' or transfer.learner.receiving.coverage == 'partial' %}
+    <p class="notice">{{ 'Curriculum coverage is partial. Missing mappings may reflect incomplete sources.'|tr:lang }}</p>{% endif %}
+    <p>{{ 'Unmapped concepts have unknown coverage. Suggestions require review.'|tr:lang }}</p>
+    {% for row in comparisons %}<article class="card">
+      <h3>{% learning_title row.source lang %} → {% learning_title row.target lang %}</h3>
+      <p>{{ row.source_curriculum.board }} · {{ row.source_curriculum.version }} · {{ row.source_curriculum.local_year }}
+      → {{ row.target_curriculum.board }} · {{ row.target_curriculum.version }} · {{ row.target_curriculum.local_year }}</p>
+      <p>{{ row.status|tr:lang }} · {{ row.relation|tr:lang }} ·
+      {% if row.score != None %}{{ 'Similarity score'|tr:lang }} {{ row.score|floatformat:2 }} · {{ row.confidence|tr:lang }}{% else %}{{ 'Manual proposal'|tr:lang }}{% endif %}
+      {% if row.status != 'verified' %} · {{ 'Uncertain, review required'|tr:lang }}{% endif %}</p>
+      <p>{{ row.rationale }} {% if not row.explanation %}{{ row.evidence }}{% endif %}</p>
+      {% if row.explanation %}{% include 'bridge/match_explanation.html' with explanation=row.explanation %}{% endif %}
+      {% for o in row.source_outcomes %}<p>{% if o.id == row.source_outcome_id %}✓ {% endif %}{% learning_summary o lang %} · {{ o.depth|tr:lang }} · {{ o.assessment_mode }} · <a href="{{ o.source.url }}">{{ o.source.title }}</a> · {{ o.locator }}</p>{% endfor %}
+      {% for o in row.target_outcomes %}<p>{% if o.id == row.target_outcome_id %}✓ {% endif %}{% learning_summary o lang %} · {{ o.depth|tr:lang }} · {{ o.assessment_mode }} · <a href="{{ o.source.url }}">{{ o.source.title }}</a> · {{ o.locator }}</p>{% endfor %}
+      <details><summary>{{ 'Request mapping correction'|tr:lang }}</summary>
+        <form method="post" action="{% url 'action' %}">{% csrf_token %}
+          <input type="hidden" name="action" value="correction"><input type="hidden" name="transfer_id" value="{{ transfer.id }}"><input type="hidden" name="mapping_id" value="{{ row.id }}">
+          <label for="target{{ row.id }}">{{ 'Target concept'|tr:lang }}</label><select id="target{{ row.id }}" name="target_id">
+          {% for c in concepts %}{% if c.id != row.target_id %}<option value="{{ c.id }}">{{ c.title_en }} / {{ c.title_ta }}</option>{% endif %}{% endfor %}</select>
+          <label for="reason{{ row.id }}">{{ 'Rationale'|tr:lang }}</label><input id="reason{{ row.id }}" name="reason" maxlength="500" required>
+          <button>{{ 'Submit correction'|tr:lang }}</button>
+        </form>
+      </details>
+    </article>{% empty %}<p>{{ 'No records yet'|tr:lang }}</p>{% endfor %}
+    <h3>{{ 'Receiving concepts without verified matches'|tr:lang }}</h3>
+    <ul>{% for c in gaps %}{% if not c.curriculum_match %}<li>{% if lang == 'ta' %}{{ c.title_ta }}{% else %}{{ c.title_en }}{% endif %}</li>{% endif %}{% endfor %}</ul>
+  </section>
+  <details class="card"><summary>{{ 'Coverage review history'|tr:lang }}</summary>
+    <ul>{% for r in coverage_history %}<li>{{ r.created_at|local_timestamp:lang }} · {{ r.target.title_en }}
+      {% if r.target_outcome %} · {{ r.target_outcome.code }}{% endif %} · {{ r.classification|tr:lang }}
+      {% if r.source %} · {{ r.source.title_en }}{% endif %} · {{ r.rationale }}</li>
+      {% empty %}<li>{{ 'No records yet'|tr:lang }}</li>{% endfor %}</ul>
+  </details>
+  <section class="card"><h2>{{ 'Unconfirmed prerequisites'|tr:lang }}</h2>
+    <p>{{ 'Only verified links determine plan order.'|tr:lang }}</p>
+    <ul>{% for e in all_edges %}{% if e.status != 'verified' %}<li>{{ e.before.title_en }} → {{ e.after.title_en }} · {{ e.status|tr:lang }} · {{ e.evidence }}</li>{% endif %}{% endfor %}</ul>
+  </section>
+  <section class="card"><h2>{{ 'Gap report'|tr:lang }}</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ 'Gap report'|tr:lang }}"><table><thead><tr><th>{{ 'Concept'|tr:lang }}</th><th>{{ 'Curriculum match'|tr:lang }}</th><th>{{ 'Evidence'|tr:lang }}</th></tr></thead><tbody>
+      {% for c in gaps %}<tr><td><small>{{ c.code }} · {{ c.version }}</small><br><strong>{% learning_title c lang %}</strong>
+        {% if c.source %}<p><a href="{{ c.source.url }}">{{ c.source.title }}</a></p>{% endif %}
+        {% for o in c.outcomes %}<p>{% learning_summary o lang %} · {{ o.depth|tr:lang }} · {{ o.assessment_mode }} · <a href="{{ o.source_url }}">{{ o.locator }}</a></p>{% endfor %}
+      </td>
+        <td>{% include 'bridge/coverage_outcomes.html' %}</td>
+        <td><span class="pill">{{ c.evidence_status|tr:lang }}</span>
+          <p>{% learning_gap_reason c lang %}</p>
+          {% for a in c.answers %}<p><small>{{ a.prompt_en }} / {{ a.prompt_ta }}</small><br>{{ 'Answer'|tr:lang }} {{ a.answer }} · {% if a.correct %}{{ 'Yes'|tr:lang }}{% else %}{{ 'No'|tr:lang }}{% endif %}{% if a.language_confusion %} · {{ 'Language confusion'|tr:lang }}{% endif %}</p>{% endfor %}
+          {% if not c.answers %}<p>{{ 'No diagnostic evidence yet. Assess first'|tr:lang }}</p>{% endif %}
+          {% for p in c.prerequisites %}<p>{{ 'Prerequisites'|tr:lang }} · {{ p.title_en }} / {{ p.title_ta }} · {{ p.status|tr:lang }} · {{ p.evidence }}</p>{% endfor %}
+        </td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="card"><h2>{{ 'Prerequisites'|tr:lang }}</h2>
+    <ul>{% for e in edges %}<li>{% if lang == 'ta' %}{{ e.before.title_ta }}{% else %}{{ e.before.title_en }}{% endif %} ({{ e.before.code }}) → {% if lang == 'ta' %}{{ e.after.title_ta }}{% else %}{{ e.after.title_en }}{% endif %} ({{ e.after.code }}) <span class="pill">{{ e.status|tr:lang }}</span> {{ e.evidence }}
+      {% if e.status == 'pending' %}<form class="inline" method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="edge_decision"><input type="hidden" name="transfer_id" value="{{ transfer.id }}"><input type="hidden" name="edge_id" value="{{ e.id }}"><button name="decision" value="verified">{{ 'Verify'|tr:lang }}</button> <button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button></form>{% endif %}
+    </li>{% empty %}<li>{{ 'No records yet'|tr:lang }}</li>{% endfor %}</ul>
+  </section>
+  <section class="card"><h2>Interdisciplinary context</h2>
+    <p>Optional contextual notes require teacher review. They never establish equivalence or change plan order.</p>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}
+      <input type="hidden" name="action" value="context_propose"><input type="hidden" name="transfer_id" value="{{ transfer.id }}">
+      <label for="context-source">Source concept in another subject</label><select id="context-source" name="source" required>
+      {% for c in context_sources %}<option value="{{ c.id }}">{{ c.curriculum.subject }} · {{ c.curriculum.board }} · {{ c.title_en }}</option>{% endfor %}</select>
+      <label for="context-target">Receiving concept</label><select id="context-target" name="target" required>
+      {% for c in concepts %}<option value="{{ c.id }}">{{ c.title_en }}</option>{% endfor %}</select>
+      <label for="context-rationale">Context and evidence</label><textarea id="context-rationale" name="rationale" maxlength="1000" required></textarea>
+      <button>Propose context for review</button>
+    </form>
+    {% for n in context_notes %}<article><h3>{{ n.source.title_en }} → {{ n.target.title_en }}</h3>
+      <p>{{ n.status|tr:lang }} · {{ n.rationale }}</p>
+      {% if n.review_note %}<p>{{ n.review_note }}</p>{% endif %}
+      {% if n.status == 'pending' %}<form method="post" action="{% url 'action' %}">{% csrf_token %}
+        <input type="hidden" name="action" value="context_review"><input type="hidden" name="transfer_id" value="{{ transfer.id }}">
+        <input type="hidden" name="note_id" value="{{ n.id }}"><label for="context-review-{{ n.id }}">Review reason</label>
+        <input id="context-review-{{ n.id }}" name="rationale" maxlength="500" required>
+        <button name="decision" value="accepted">Accept context</button> <button name="decision" value="rejected">Reject context</button>
+      </form>{% endif %}</article>{% endfor %}
+  </section>
+  <section class="card"><h2>{{ 'Learning plan'|tr:lang }}</h2>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}
+      <input type="hidden" name="action" value="preview"><input type="hidden" name="transfer_id" value="{{ transfer.id }}">
+      <button>{{ 'Preview plan'|tr:lang }}</button>
+    </form>
+    {% for p in plans %}<article class="card"><h3>{{ 'Version'|tr:lang }} {{ p.version }} <span class="pill">{{ p.status|tr:lang }}</span></h3>
+      {% if p.review_note %}<p>{{ 'Review note'|tr:lang }} · {{ p.review_note }}</p>{% endif %}
+      <ol>{% for item in p.items.all %}<li>{{ item.concept.title_en }} / {{ item.concept.title_ta }} <small>({{ item.concept_id }})</small><br><small>{{ item.reason|tr:lang }}</small></li>{% endfor %}</ol>
+      {% if p.status == 'draft' and p.version == latest_version %}
+        <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="edit_items"><input type="hidden" name="transfer_id" value="{{ transfer.id }}"><input type="hidden" name="version" value="{{ latest_version }}">
+          {% for item in p.items.all %}<fieldset><legend>{{ item.concept.title_en }} / {{ item.concept.title_ta }}</legend>
+            <input type="hidden" name="concept_id" value="{{ item.concept_id }}">
+            <label><input type="checkbox" name="include" value="{{ item.concept_id }}" checked> {{ 'Include item'|tr:lang }}</label>
+            <label for="pos{{ item.id }}">{{ 'Plan position'|tr:lang }}</label>
+            <input id="pos{{ item.id }}" type="number" name="position" min="1" max="500" value="{{ forloop.counter }}" required>
+            <p>{{ item.reason|tr:lang }}</p>
+          </fieldset>{% endfor %}
+          <label for="plan-note">{{ 'Review note'|tr:lang }}</label><input id="plan-note" name="note" maxlength="500" required>
+          <p><button>{{ 'Save new version'|tr:lang }}</button></p>
+        </form>
+        <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="decide"><input type="hidden" name="transfer_id" value="{{ transfer.id }}"><input type="hidden" name="plan_id" value="{{ p.id }}">
+          <button name="decision" value="approved">{{ 'Approve'|tr:lang }}</button> <button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button>
+        </form>
+      {% endif %}
+    </article>{% endfor %}
+  </section>
+  <section class="card"><h2>{{ 'Create diagnostic'|tr:lang }}</h2>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="assessment"><input type="hidden" name="transfer_id" value="{{ transfer.id }}">
+      {% for n in '1234' %}<fieldset><legend>{{ 'Concept'|tr:lang }} {{ n }}</legend>
+        <label for="concept{{ n }}">{{ 'Concept'|tr:lang }}</label><select id="concept{{ n }}" name="concept">{% for c in concepts %}<option value="{{ c.id }}">{{ c.code }} · {{ c.title_en }} / {{ c.title_ta }}</option>{% endfor %}</select>
+        <label for="en{{ n }}">{{ 'Question in English'|tr:lang }}</label><input id="en{{ n }}" name="prompt_en" maxlength="240">
+        <label for="ta{{ n }}">{{ 'Question in Tamil'|tr:lang }}</label><input id="ta{{ n }}" name="prompt_ta" maxlength="240">
+        <label for="answer{{ n }}">{{ 'Expected answer'|tr:lang }}</label><input id="answer{{ n }}" name="answer" maxlength="80">
+      </fieldset>{% endfor %}
+      <p><button>{{ 'Create diagnostic'|tr:lang }}</button></p>
+    </form>
+  </section>
+{% endif %}
+{% if role == 'student' %}
+  <section class="card"><h2>{{ 'Next topics'|tr:lang }}</h2>
+    {% for p in plans %}<ol>{% for item in p.items.all|slice:':3' %}<li>{% learning_title item.concept lang %}<br><small>{% learning_reason item.reason item.concept lang %}</small></li>{% endfor %}</ol>
+    <h3>{{ 'Learning plan'|tr:lang }}</h3><ol>{% for item in p.items.all %}<li>{% learning_title item.concept lang %}<br><small>{% learning_reason item.reason item.concept lang %}</small></li>{% endfor %}</ol>
+    {% empty %}<p>{{ 'No approved plan yet'|tr:lang }}</p>{% endfor %}
+  </section>
+  {% if assessment %}<section class="card"><h2>{{ 'Diagnostic'|tr:lang }}</h2>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="answers"><input type="hidden" name="transfer_id" value="{{ transfer.id }}"><input type="hidden" name="assessment_id" value="{{ assessment.id }}"><input type="hidden" name="submission_key" value="{{ submission_key }}">
+      {% for q in assessment.questions.all %}<label for="q{{ q.id }}">{% learning_question q lang %}</label>
+        <input id="q{{ q.id }}" name="answer_{{ q.id }}" maxlength="80" required>
+        <label><input type="checkbox" name="flag" value="{{ q.id }}"> {{ 'Language confusion'|tr:lang }} · {{ forloop.counter }}</label>
+      {% endfor %}<p><button>{{ 'Submit answers'|tr:lang }}</button></p>
+    </form>
+  </section>{% endif %}
+{% endif %}
+<section class="card"><h2>{{ 'Progress'|tr:lang }}</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="{{ 'Progress'|tr:lang }}"><table><thead><tr><th>{{ 'Results'|tr:lang }}</th><th>{{ 'Evidence'|tr:lang }}</th></tr></thead><tbody>
+    {% for r in history %}<tr><td>{{ r.created_at|local_timestamp:lang }}</td><td>{{ r.correct }} / {{ r.total }}
+      <div class="bar"><span style="width:{% widthratio r.correct r.total 100 %}%"></span></div></td></tr>
+    {% empty %}<tr><td>{{ 'No records yet'|tr:lang }}</td><td></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% if role == 'teacher' %}<p class="no-print"><a href="{% url 'gap-print' transfer.id %}?lang=en">Print report (English)</a> · <a href="{% url 'gap-print' transfer.id %}?lang=ta" lang="ta">அச்சு அறிக்கை (தமிழ்)</a></p>{% endif %}
+{% endblock %}

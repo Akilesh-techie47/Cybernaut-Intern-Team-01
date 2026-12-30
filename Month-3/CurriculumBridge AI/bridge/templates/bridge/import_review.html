@@ -1,0 +1,47 @@
+{% extends 'bridge/base.html' %}
+{% load bridge_labels %}
+{% block content %}
+<section class="card">
+  <h1>{{ 'Preview curriculum imports'|tr:lang }}</h1>
+  <p><a href="{% url 'dashboard' %}">{{ 'Dashboard'|tr:lang }}</a></p>
+  {% if error %}<p id="import-error" class="notice error" role="alert">{{ error|import_error:lang }}</p>{% endif %}
+  {% if batch %}
+    <h2>{{ batch.payload.board }} · {{ batch.payload.version }} · {{ batch.payload.local_year }}</h2>
+    <p>{{ 'Status'|tr:lang }} · {{ batch.state|tr:lang }} · SHA-256 {{ batch.digest }}</p>
+    {% if source %}<p>{{ 'Source'|tr:lang }} · <a href="{{ source.url }}">{{ source.title }}</a>
+      · {{ source.issuer }} · {{ source.edition }} · {{ source.checked_on }}<br>
+      {{ source.scope_notes }} · {{ source.reuse_notes }}{% if source.source_kind == 'declared' %}<br>Declared source · {{ source.rights_basis }} · {{ source.rights_reference }}{% endif %}</p>{% endif %}
+    <h3>{{ 'Validated metadata'|tr:lang }}</h3>
+    <pre style="white-space: pre-wrap; overflow-wrap: anywhere">{{ payload_json }}</pre>
+    {% if batch.review_note %}<p>{{ 'Review note'|tr:lang }} · {{ batch.review_note }}</p>{% endif %}
+    {% if batch.state == 'validated' %}
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="operation" value="review">
+        <label for="note">{{ 'Review note'|tr:lang }}</label>
+        <textarea id="note" name="note" maxlength="500" required></textarea>
+        <button name="decision" value="reviewed">{{ 'Mark reviewed'|tr:lang }}</button>
+        <button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button>
+      </form>
+    {% elif batch.state == 'reviewed' %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="import">
+        <button>{{ 'Import as draft'|tr:lang }}</button>
+      </form>
+    {% elif batch.state == 'imported' %}
+      <p>{{ 'Curriculum ID'|tr:lang }} · {{ batch.curriculum_id }}</p>
+      <p>{{ 'Publication and mapping verification are separate reviews.'|tr:lang }}</p>
+    {% endif %}
+    <p><a href="{% url 'curriculum-imports' %}">{{ 'All imports'|tr:lang }}</a></p>
+  {% else %}
+    <p>{{ 'Validate metadata before reviewing and importing a draft.'|tr:lang }}</p>
+    <form method="post">{% csrf_token %}
+      <label for="metadata">JSON</label>
+      <textarea id="metadata" name="metadata" {% if error %}aria-invalid="true" aria-describedby="import-error"{% endif %} rows="12" maxlength="128000" required>{{ raw }}</textarea>
+      <button>{{ 'Validate and preview'|tr:lang }}</button>
+    </form>
+    <h2>{{ 'All imports'|tr:lang }}</h2>
+    <ul>{% for item in batches %}<li><a href="{% url 'curriculum-import-detail' item.pk %}">
+      {{ item.payload.board }} · {{ item.payload.version }} · {{ item.state|tr:lang }}</a></li>
+      {% empty %}<li>{{ 'No records yet'|tr:lang }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% endblock %}

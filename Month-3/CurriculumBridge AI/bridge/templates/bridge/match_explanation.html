@@ -1,0 +1,19 @@
+{% load bridge_labels %}
+<details>
+  <summary>{{ 'Score features'|tr:lang }}</summary>
+  <p>{{ 'Suggestions require human review'|tr:lang }}</p>
+  <ul>
+    <li>English · {{ explanation.language_scores.en|floatformat:2 }}</li>
+    <li>தமிழ் · {{ explanation.language_scores.ta|floatformat:2 }}</li>
+    {% if explanation.method_version == 'features-v2' %}
+      <li>{{ 'Transliteration'|tr:lang }} · {{ explanation.transliteration_score|floatformat:2 }}</li>
+      <li>{{ 'Strongest signals'|tr:lang }} · {{ explanation.strongest_signals|join:", " }}</li>
+      <li>{{ 'Strand'|tr:lang }} · {{ explanation.context.strand|floatformat:2 }}</li>
+      <li>{{ 'Outcome verbs'|tr:lang }} · {{ explanation.context.verbs|floatformat:2 }}</li>
+      <li>{{ 'Verified prerequisite'|tr:lang }} · {{ explanation.context.verified_prerequisites|floatformat:2 }}</li>
+      <li>{{ 'Score contributions'|tr:lang }}
+        <ul>{% for key, value in explanation.contributions.items %}<li>{{ key|tr:lang }} · {{ value|floatformat:3 }}</li>{% endfor %}</ul>
+      </li>
+    {% endif %}
+  </ul>
+</details>

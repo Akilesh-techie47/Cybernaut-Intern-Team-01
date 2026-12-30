@@ -1,0 +1,101 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: gu\n"
+
+msgid "Dashboard"
+msgstr "ડેશબોર્ડ"
+
+msgid "Curriculum catalogue"
+msgstr "અભ્યાસક્રમ સૂચિ"
+
+msgid "Navigation"
+msgstr "નેવિગેશન"
+
+msgid "Skip to content"
+msgstr "સામગ્રી પર જાઓ"
+
+msgid "Sign in"
+msgstr "સાઇન ઇન"
+
+msgid "Sign out"
+msgstr "સાઇન આઉટ"
+
+msgid "Username"
+msgstr "વપરાશકર્તાનું નામ"
+
+msgid "Password"
+msgstr "પાસવર્ડ"
+
+msgid "Language"
+msgstr "ભાષા"
+
+msgid "Save"
+msgstr "સાચવો"
+
+msgid "Transfer cases"
+msgstr "સ્થાનાંતરણ નોંધો"
+
+msgid "New transfer"
+msgstr "નવું સ્થાનાંતરણ"
+
+msgid "Student ID"
+msgstr "વિદ્યાર્થી ઓળખ"
+
+msgid "Assigned learners"
+msgstr "સોંપેલા વિદ્યાર્થીઓ"
+
+msgid "Gap report"
+msgstr "શીખવાના અંતરની નોંધ"
+
+msgid "Evidence"
+msgstr "પુરાવો"
+
+msgid "Prerequisites"
+msgstr "પૂર્વશરતો"
+
+msgid "Learning plan"
+msgstr "અધ્યયન યોજના"
+
+msgid "Preview plan"
+msgstr "યોજનાનું પૂર્વદર્શન"
+
+msgid "Save draft"
+msgstr "મુસદ્દો સાચવો"
+
+msgid "Approve"
+msgstr "મંજૂર કરો"
+
+msgid "Reject"
+msgstr "નકારો"
+
+msgid "Diagnostic"
+msgstr "નિદાનાત્મક મૂલ્યાંકન"
+
+msgid "Submit answers"
+msgstr "જવાબો મોકલો"
+
+msgid "Progress"
+msgstr "પ્રગતિ"
+
+msgid "Secure"
+msgstr "નિશ્ચિત"
+
+msgid "Practice"
+msgstr "અભ્યાસ"
+
+msgid "Untested"
+msgstr "હજુ તપાસ્યું નથી"
+
+msgid "Review"
+msgstr "સમીક્ષા"
+
+msgid "India curriculum register"
+msgstr "ભારતીય અભ્યાસક્રમ નોંધણી"
+
+msgid "Apply filters"
+msgstr "ફિલ્ટર લાગુ કરો"
+
+msgid "Interface translations cover core navigation only. Learning content may appear in English."
+msgstr "મુખ્ય નેવિગેશનના અનુવાદ ઉપલબ્ધ છે. શીખવાની સામગ્રી અંગ્રેજીમાં હોઈ શકે છે."
+
+msgid "Demo learning translations are author supplied and await teacher review."
+msgstr "નમૂના શીખવાના અનુવાદ લેખકે આપ્યા છે. શિક્ષકની સમીક્ષા બાકી છે."

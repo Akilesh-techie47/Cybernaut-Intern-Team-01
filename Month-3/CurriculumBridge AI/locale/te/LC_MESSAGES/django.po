@@ -1,0 +1,134 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: te\n"
+
+msgid "Dashboard"
+msgstr "డాష్‌బోర్డ్"
+
+msgid "Curriculum catalogue"
+msgstr "పాఠ్యక్రమాల జాబితా"
+
+msgid "Navigation"
+msgstr "నావిగేషన్"
+
+msgid "Skip to content"
+msgstr "విషయానికి వెళ్లండి"
+
+msgid "Sign in"
+msgstr "సైన్ ఇన్"
+
+msgid "Sign out"
+msgstr "సైన్ అవుట్"
+
+msgid "Username"
+msgstr "వినియోగదారు పేరు"
+
+msgid "Password"
+msgstr "పాస్‌వర్డ్"
+
+msgid "Language"
+msgstr "భాష"
+
+msgid "Save"
+msgstr "భద్రపరచండి"
+
+msgid "Transfer cases"
+msgstr "బదిలీ రికార్డులు"
+
+msgid "New transfer"
+msgstr "కొత్త బదిలీ"
+
+msgid "Student ID"
+msgstr "విద్యార్థి గుర్తింపు"
+
+msgid "Assigned learners"
+msgstr "కేటాయించిన విద్యార్థులు"
+
+msgid "Gap report"
+msgstr "అభ్యాస అంతరాల నివేదిక"
+
+msgid "Evidence"
+msgstr "ఆధారాలు"
+
+msgid "Prerequisites"
+msgstr "పూర్వావసరాలు"
+
+msgid "Learning plan"
+msgstr "అభ్యాస ప్రణాళిక"
+
+msgid "Preview plan"
+msgstr "ప్రణాళిక ముందస్తు వీక్షణ"
+
+msgid "Save draft"
+msgstr "ముసాయిదా భద్రపరచండి"
+
+msgid "Approve"
+msgstr "ఆమోదించండి"
+
+msgid "Reject"
+msgstr "తిరస్కరించండి"
+
+msgid "Diagnostic"
+msgstr "నిర్ధారణ అంచనా"
+
+msgid "Submit answers"
+msgstr "సమాధానాలు సమర్పించండి"
+
+msgid "Progress"
+msgstr "పురోగతి"
+
+msgid "Secure"
+msgstr "నిర్ధారితము"
+
+msgid "Practice"
+msgstr "సాధన"
+
+msgid "Untested"
+msgstr "ఇంకా పరీక్షించలేదు"
+
+msgid "Review"
+msgstr "సమీక్ష"
+
+msgid "India curriculum register"
+msgstr "భారత పాఠ్యక్రమ రిజిస్టర్"
+
+msgid "Apply filters"
+msgstr "వడపోతలు వర్తింపజేయండి"
+
+msgid "Interface translations cover core navigation only. Learning content may appear in English."
+msgstr "ప్రధాన నావిగేషన్‌కు అనువాదాలు ఉన్నాయి. అభ్యాస విషయం ఆంగ్లంలో ఉండవచ్చు."
+
+msgid "Next topics"
+msgstr "తదుపరి అంశాలు"
+
+msgid "No approved plan yet"
+msgstr "ఇంకా ఆమోదించిన ప్రణాళిక లేదు"
+
+msgid "Concept"
+msgstr "భావన"
+
+msgid "Language confusion"
+msgstr "భాషలో గందరగోళం"
+
+msgid "Answer"
+msgstr "సమాధానం"
+
+msgid "Results"
+msgstr "ఫలితాలు"
+
+msgid "Review note"
+msgstr "సమీక్ష గమనిక"
+
+msgid "Version"
+msgstr "వెర్షన్"
+
+msgid "Yes"
+msgstr "అవును"
+
+msgid "No"
+msgstr "కాదు"
+
+msgid "Evidence questions"
+msgstr "ఆధార ప్రశ్నలు"
+
+msgid "Demo learning translations are author supplied and await teacher review."
+msgstr "నమూనా అనువాదాలు రచయిత అందించినవి. ఉపాధ్యాయుని సమీక్ష అవసరం."

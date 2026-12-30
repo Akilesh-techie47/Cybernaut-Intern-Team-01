@@ -1,0 +1,108 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}
+<p class="eyebrow">{{ role|tr:lang }}</p>
+<h1>{{ 'Dashboard'|tr:lang }}</h1>
+{% if role == 'teacher' or role == 'student' %}
+  <section class="card">
+    <h2>{{ 'Transfer cases'|tr:lang }}</h2>
+    <div class="grid">
+      {% for t in transfers %}
+        <article class="card"><span class="pill">{% if t.learner.receiving.local_year %}{{ t.learner.receiving.local_year }}{% else %}{{ 'Grade'|tr:lang }} {{ t.learner.grade }}{% endif %}</span>
+          <h3><a href="{% url 'transfer-page' t.id %}">{{ t.learner.synthetic_id }}</a></h3>
+          <p>{{ t.learner.previous.board }} → {{ t.learner.receiving.board }}</p>
+        </article>
+      {% empty %}<p>{{ 'No records yet'|tr:lang }}</p>{% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% if role == 'teacher' and available %}
+  <section class="card"><h2>{{ 'New transfer'|tr:lang }}</h2>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}
+      <input type="hidden" name="action" value="create_transfer">
+      <label for="student">{{ 'Student ID'|tr:lang }}</label><select id="student" name="student">{% for s in available %}<option>{{ s.synthetic_id }}</option>{% endfor %}</select>
+      <label>{{ 'Journey type'|tr:lang }}<select name="journey" required>
+      <option value="">—</option><option value="progression">{{ 'Class progression'|tr:lang }}</option>
+      <option value="same_class">{{ 'Same-class transfer'|tr:lang }}</option>
+      <option value="combined">{{ 'Promotion and relocation'|tr:lang }}</option></select></label>
+      <label>{{ 'Journey rationale'|tr:lang }}<input name="journey_note" maxlength="500" required></label>
+      <p><button>{{ 'Create'|tr:lang }}</button></p>
+    </form>
+  </section>
+{% endif %}
+{% if role == 'teacher' %}
+  <section class="card"><h2>{{ 'Assigned learners'|tr:lang }}</h2>
+    {% for s in learners %}<form class="inline" method="post" action="{% url 'action' %}">{% csrf_token %}
+      <input type="hidden" name="action" value="learner_language"><input type="hidden" name="learner_id" value="{{ s.id }}">
+      <label for="language{{ s.id }}">{{ s.synthetic_id }} · {{ 'Language'|tr:lang }}</label>
+      <select id="language{{ s.id }}" name="language">{% for code, name in languages %}<option value="{{ code }}" lang="{{ code }}" {% if s.language == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      <button>{{ 'Save'|tr:lang }}</button>
+    </form>{% endfor %}
+    <h3>{{ 'Add synthetic learner'|tr:lang }}</h3>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="learner_create">
+      <label for="synthetic">{{ 'Synthetic ID'|tr:lang }}</label><input id="synthetic" name="synthetic_id" placeholder="SYN-003" pattern="SYN-[A-Z0-9]{3,16}" required>
+      <div class="grid"><div><label for="previous">{{ 'Previous curriculum'|tr:lang }}</label><select id="previous" name="previous" required>{% for c in curricula %}<option value="{{ c.id }}">{{ c.board }} {{ c.version }} · {% if c.local_year %}{{ c.local_year }}{% else %}{{ c.grade }}{% endif %} · {{ c.jurisdiction }} · {{ c.subject }} · {{ c.language }}</option>{% endfor %}</select></div>
+      <div><label for="receiving">{{ 'Receiving curriculum'|tr:lang }}</label><select id="receiving" name="receiving" required>{% for c in curricula %}<option value="{{ c.id }}">{{ c.board }} {{ c.version }} · {% if c.local_year %}{{ c.local_year }}{% else %}{{ c.grade }}{% endif %} · {{ c.jurisdiction }} · {{ c.subject }} · {{ c.language }}</option>{% endfor %}</select></div></div>
+      <label for="new-language">{{ 'Language'|tr:lang }}</label><select id="new-language" name="language">{% for code, name in languages %}<option value="{{ code }}" lang="{{ code }}">{{ name }}</option>{% endfor %}</select>
+      <p><button>{{ 'Create'|tr:lang }}</button></p>
+    </form>
+  </section>
+{% endif %}
+{% if role == 'coordinator' %}
+  {% include 'bridge/coordinator_summary.html' %}
+  {% include 'bridge/knowledge_admin.html' %}
+  <section class="card"><h2>{{ 'Curriculum import'|tr:lang }}</h2>
+    <p class="muted">{{ 'UTF-8 CSV · code,title_en,title_ta,description,term · 500 rows maximum'|tr:lang }}</p>
+    <form method="post" action="{% url 'action' %}" enctype="multipart/form-data">{% csrf_token %}
+      <input type="hidden" name="action" value="import">
+      <div class="grid">
+        <div><label for="board">{{ 'Board'|tr:lang }}</label><input id="board" name="board" maxlength="60" required></div>
+        <div><label for="version">{{ 'Version'|tr:lang }}</label><input id="version" name="version" maxlength="24" required></div>
+        <div><label for="grade">{{ 'Grade'|tr:lang }}</label><select id="grade" name="grade"><option>5</option><option>6</option><option>7</option></select></div>
+      </div>
+      <label for="file">CSV</label><input id="file" name="file" type="file" accept=".csv,text/csv" required>
+      <p><button>{{ 'Import CSV'|tr:lang }}</button></p>
+    </form>
+    <ul>{% for c in curricula %}<li>{{ c.board }} · {{ c.version }} · {{ 'Grade'|tr:lang }} {% if c.local_year %}{{ c.local_year }}{% else %}{{ c.grade }}{% endif %}</li>{% endfor %}</ul>
+  </section>
+  <section class="card"><h2>{{ 'Mapping review'|tr:lang }}</h2>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="propose">
+      <label for="source">{{ 'Source concept'|tr:lang }}</label><select id="source" name="source" required>{% for c in concepts %}<option value="{{ c.id }}">{{ c.curriculum.board }} · {{ c.code }} · {{ c.title_en }} / {{ c.title_ta }}</option>{% endfor %}</select>
+      <label for="curriculum">{{ 'Receiving curriculum'|tr:lang }}</label><select id="curriculum" name="curriculum" required>{% for c in curricula %}<option value="{{ c.id }}">{{ c.board }} {{ c.version }} · {% if c.local_year %}{{ c.local_year }}{% else %}{{ c.grade }}{% endif %} · {{ c.jurisdiction }} · {{ c.subject }} · {{ c.language }}</option>{% endfor %}</select>
+      <p><button>{{ 'Propose matches'|tr:lang }}</button></p>
+    </form>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="manual_mapping">
+      <label for="manual-source">{{ 'Source concept'|tr:lang }}</label><select id="manual-source" name="source" required>{% for c in concepts %}<option value="{{ c.id }}">{{ c.curriculum.board }} · {{ c.title_en }} / {{ c.title_ta }}</option>{% endfor %}</select>
+      <label for="manual-target">{{ 'Target concept'|tr:lang }}</label><select id="manual-target" name="target" required>{% for c in concepts %}<option value="{{ c.id }}">{{ c.curriculum.board }} · {{ c.title_en }} / {{ c.title_ta }}</option>{% endfor %}</select>
+      <p><button>{{ 'Propose mapping'|tr:lang }}</button></p>
+    </form>
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ 'Mapping review'|tr:lang }}"><table><thead><tr><th>{{ 'Source concept'|tr:lang }}</th><th>{{ 'Concept'|tr:lang }}</th><th>{{ 'Review'|tr:lang }}</th></tr></thead><tbody>
+    {% for m in mappings %}<tr><td>{{ m.source.title_en }}<br><small>{{ m.source.title_ta }}</small></td><td>{{ m.target.title_en }}<br><small>{{ m.target.title_ta }}</small></td><td>
+      <span class="pill">{{ m.status|tr:lang }}</span> {% if m.score != None %}<small>{{ m.score|floatformat:2 }} · {{ m.confidence|tr:lang }}</small>{% endif %}
+      <p>{{ m.relation|tr:lang }} · {{ m.rationale }}</p>
+      {% if m.explanation %}{% include 'bridge/match_explanation.html' with explanation=m.explanation %}{% endif %}
+      <details><summary>{{ 'Mapping history'|tr:lang }}</summary><ul>{% for h in m.history.all %}<li>{{ h.created_at|local_timestamp:lang }} · {{ h.snapshot.status|tr:lang }} · {{ h.snapshot.relation|tr:lang }} · {{ h.snapshot.rationale }}</li>{% empty %}<li>{{ 'No records yet'|tr:lang }}</li>{% endfor %}</ul></details>
+      {% if m.status == 'pending' %}<details><summary>{{ 'Annotate comparison'|tr:lang }}</summary>
+      <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="annotate"><input type="hidden" name="mapping_id" value="{{ m.id }}">
+        <label for="relation{{ m.id }}">{{ 'Comparison type'|tr:lang }}</label><select id="relation{{ m.id }}" name="relation">
+        <option value="shared">{{ 'Shared'|tr:lang }}</option><option value="earlier">{{ 'Earlier'|tr:lang }}</option><option value="later">{{ 'Later'|tr:lang }}</option><option value="depth">{{ 'Depth'|tr:lang }}</option><option value="assessment">{{ 'Assessment'|tr:lang }}</option></select>
+        <label for="rationale{{ m.id }}">{{ 'Rationale'|tr:lang }}</label><input id="rationale{{ m.id }}" name="rationale" maxlength="1000" required>
+        <label for="evidence{{ m.id }}">{{ 'Source evidence'|tr:lang }}</label><input id="evidence{{ m.id }}" name="evidence" maxlength="1000" required>
+        <label for="so{{ m.id }}">{{ 'Source outcome'|tr:lang }}</label><select id="so{{ m.id }}" name="source_outcome"><option value="">—</option>{% for o in m.source.outcomes.all %}<option value="{{ o.id }}">{{ o.code }} · {{ o.summary_en }}</option>{% endfor %}</select>
+        <label for="to{{ m.id }}">{{ 'Target outcome'|tr:lang }}</label><select id="to{{ m.id }}" name="target_outcome"><option value="">—</option>{% for o in m.target.outcomes.all %}<option value="{{ o.id }}">{{ o.code }} · {{ o.summary_en }}</option>{% endfor %}</select>
+        <button>{{ 'Save'|tr:lang }}</button>
+      </form></details>{% endif %}
+      {% if m.status == 'pending' %}<form class="inline" method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="mapping"><input type="hidden" name="mapping_id" value="{{ m.id }}"><button name="decision" value="verified">{{ 'Verify'|tr:lang }}</button> <button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button></form>{% endif %}
+    </td></tr>{% empty %}<tr><td colspan="3">{{ 'No records yet'|tr:lang }}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  <section class="card"><h2>{{ 'Prerequisites'|tr:lang }}</h2>
+    <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="edge">
+      <div class="grid"><div><label for="before">{{ 'Before'|tr:lang }}</label><select id="before" name="before">{% for c in concepts %}<option value="{{ c.id }}">{{ c.curriculum.board }} · {{ c.code }} · {% if lang == 'ta' %}{{ c.title_ta }}{% else %}{{ c.title_en }}{% endif %}</option>{% endfor %}</select></div>
+      <div><label for="after">{{ 'After'|tr:lang }}</label><select id="after" name="after">{% for c in concepts %}<option value="{{ c.id }}">{{ c.curriculum.board }} · {{ c.code }} · {% if lang == 'ta' %}{{ c.title_ta }}{% else %}{{ c.title_en }}{% endif %}</option>{% endfor %}</select></div></div>
+      <label for="edge-evidence">{{ 'Source evidence'|tr:lang }}</label><input id="edge-evidence" name="evidence" maxlength="1000">
+      <p><button>{{ 'Add prerequisite'|tr:lang }}</button></p>
+    </form>
+    <ul>{% for e in edges %}<li>{% if lang == 'ta' %}{{ e.before.title_ta }} → {{ e.after.title_ta }}{% else %}{{ e.before.title_en }} → {{ e.after.title_en }}{% endif %} <span class="pill">{{ e.status|tr:lang }}</span></li>{% endfor %}</ul>
+  </section>
+  <section class="card"><h2>{{ 'Audit history'|tr:lang }}</h2><ul>{% for a in audit %}<li>{{ a.created_at|local_timestamp:lang }} · {{ a.action }} · {{ a.object_ref }}</li>{% empty %}<li>{{ 'No records yet'|tr:lang }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

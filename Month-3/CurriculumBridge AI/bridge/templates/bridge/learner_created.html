@@ -1,0 +1,8 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}
+<section class="card"><h1>{{ 'Learner created'|tr:lang }}</h1>
+  <p>{{ 'Username'|tr:lang }} <strong>{{ username }}</strong></p>
+  <p>{{ 'Set the local password with the Django changepassword command before signing in.'|tr:lang }}</p>
+  <a class="button" href="/">{{ 'Dashboard'|tr:lang }}</a>
+</section>
+{% endblock %}

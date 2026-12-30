@@ -1,0 +1,31 @@
+{% load bridge_labels static %}
+<!doctype html>
+<html lang="{{ lang|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CurriculumBridge AI</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'bridge/icon.svg' %}">
+  <link rel="stylesheet" href="{% static 'bridge/site.css' %}">
+</head>
+<body data-theme="{{ request.session.theme|default:'light' }}">
+<a class="skip" href="#main">{{ 'Skip to content'|tr:lang }}</a>
+<header>
+  <a href="/">CurriculumBridge AI</a>
+  {% if user.profile.role == 'teacher' or user.profile.role == 'coordinator' %}<a href="{% url 'catalogue' %}">{{ 'Curriculum catalogue'|tr:lang }}</a> <a href="{% url 'india-catalogue' %}">{{ 'India curriculum register'|tr:lang }}</a>{% endif %}
+  {% if user.is_authenticated %}<a href="{% url 'resource-library' %}">{{ 'Resource library'|tr:lang }}</a>{% endif %}
+  <form method="post" action="{% url 'theme' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+    <label for="theme">{{ 'Board theme'|tr:lang }}</label><select id="theme" name="theme"><option value="light" {% if request.session.theme != 'dark' %}selected{% endif %}>{{ 'Whiteboard'|tr:lang }}</option><option value="dark" {% if request.session.theme == 'dark' %}selected{% endif %}>{{ 'Blackboard'|tr:lang }}</option></select><button>{{ 'Apply'|tr:lang }}</button></form>
+  <nav aria-label="{{ 'Navigation'|tr:lang }}">
+    <form method="post" action="{% url 'language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><label for="ui-language">{{ 'Language'|tr:lang }}</label> <select id="ui-language" name="language">{% for code, name in languages %}<option value="{{ code }}" lang="{{ code }}" {% if lang == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select> <button>{{ 'Save'|tr:lang }}</button></form>
+    {% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>{{ 'Sign out'|tr:lang }}</button></form>{% endif %}
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  {% if lang != 'en' %}<p class="notice">{{ 'Demo learning translations are author supplied and await teacher review.'|tr:lang }}</p>{% endif %}
+  {% if lang != 'en' and lang != 'ta' %}<p class="notice">{{ 'Interface translations cover core navigation only. Learning content may appear in English.'|tr:lang }}</p>{% endif %}
+  {% for message in messages %}<p class="notice {% if message.tags == 'error' %}error{% endif %}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message|tr:lang }}</p>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

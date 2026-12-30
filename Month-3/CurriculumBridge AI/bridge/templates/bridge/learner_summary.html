@@ -1,0 +1,16 @@
+{% load bridge_labels %}
+<section class="card">
+  <h2>{{ 'Learning progress summary'|tr:lang }}</h2>
+  <h3>{{ 'Diagnostic completion'|tr:lang }}</h3>
+  {% if report.diagnostic.questions %}
+    <p>{{ report.diagnostic.answered }} / {{ report.diagnostic.questions }} {{ 'questions answered'|tr:lang }} · {% if report.diagnostic.completed %}{{ 'Completed'|tr:lang }}{% else %}{{ 'Not completed'|tr:lang }}{% endif %}</p>
+    <progress max="{{ report.diagnostic.questions }}" value="{{ report.diagnostic.answered }}" aria-label="{{ 'Diagnostic completion'|tr:lang }}"></progress>
+  {% else %}<p>{{ 'No diagnostic available'|tr:lang }}</p>{% endif %}
+  {% include 'bridge/concept_summary.html' %}
+  <h3>{{ 'Approved plan progress'|tr:lang }}</h3>
+  {% if report.approved_plan %}
+    <p>{{ 'Version'|tr:lang }} {{ report.approved_plan.version }} · {{ report.approved_plan.secure }} / {{ report.approved_plan.total }} {{ 'plan concepts with secure evidence'|tr:lang }}</p>
+    {% if report.approved_plan.total %}<progress max="{{ report.approved_plan.total }}" value="{{ report.approved_plan.secure }}" aria-label="{{ 'Approved plan progress'|tr:lang }}"></progress>{% endif %}
+  {% else %}<p>{{ 'No approved plan yet'|tr:lang }}</p>{% endif %}
+  <p class="muted">{{ 'Plan progress reflects secure diagnostic evidence, not lesson completion.'|tr:lang }}</p>
+</section>

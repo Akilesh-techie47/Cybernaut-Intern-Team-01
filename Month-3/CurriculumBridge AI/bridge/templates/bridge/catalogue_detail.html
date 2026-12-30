@@ -1,0 +1,52 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% block content %}
+<p><a href="{% url 'catalogue' %}">{{ 'Curriculum catalogue'|tr:lang }}</a></p>
+<h1>{{ entry.programme }} · {{ entry.local_stage }}</h1>
+<p>{{ entry.get_kind_display|tr:lang }} · {{ entry.country }} {{ entry.region }} · {{ entry.subject }} · {{ entry.language }}</p>
+<p>{{ entry.edition }} · {{ 'Revision'|tr:lang }} {{ entry.revision }} · {{ entry.get_review_status_display|tr:lang }}</p>
+<p>{{ entry.get_content_scope_display|tr:lang }}</p>
+{% if not entry.is_current %}<p class="notice">{{ 'Superseded revision'|tr:lang }}</p>{% endif %}
+{% if entry.stale %}<p class="notice">{{ 'Source check stale'|tr:lang }}</p>{% endif %}
+{% if entry.outdated %}<p class="notice">{{ 'Outdated'|tr:lang }}</p>{% endif %}
+{% if entry.not_yet_effective %}<p class="notice">{{ 'Not yet effective'|tr:lang }}</p>{% endif %}
+<section class="card"><h2>{{ 'Source provenance'|tr:lang }}</h2><p>{{ entry.authority }} · <a href="{{ entry.source_url }}">{{ entry.source_locator }}</a></p>
+<p>{{ 'Date checked'|tr:lang }} · {{ entry.checked_on|local_timestamp:lang }}</p>
+<p>{{ 'Effective dates'|tr:lang }} · {{ entry.effective_from|default:'—' }} – {{ entry.effective_to|default:'—' }}</p>
+<p>{{ entry.summary }}</p><p>{{ 'Reuse limits'|tr:lang }} · {{ entry.reuse_notes }}</p>
+<p>{{ 'Unresolved questions'|tr:lang }} · {{ entry.unresolved|default:'—' }}</p>
+{% if entry.scope_evidence %}<p>{{ 'Scope evidence'|tr:lang }} · {{ entry.scope_evidence }}</p>{% endif %}
+{% if entry.reviewer %}<p>{{ 'Reviewer'|tr:lang }} · {{ entry.reviewer.username }} · {{ entry.reviewed_at|local_timestamp:lang }} · {{ entry.review_note }}</p>{% endif %}
+</section>
+<section class="card"><h2>{{ 'Source availability'|tr:lang }}</h2><ul>{% for k,v in capabilities %}<li>{{ k|tr:lang }} · {{ v|tr:lang }}</li>{% endfor %}</ul></section>
+<section class="card"><h2>{{ 'Stored outcome annotations'|tr:lang }}</h2>{% for o in entry.outcomes.all %}<article><p>{{ o.code }} · {{ o.summary }} · {{ o.language }}</p>
+<p>{{ 'Strand'|tr:lang }} · {{ o.strand|default:'—' }} · {{ 'Annotation review'|tr:lang }} · {{ o.review_state|tr:lang }}</p>
+<p><a href="{{ entry.source_url }}">{{ entry.authority }} · {{ entry.edition }}</a> · {{ o.locator }} · {{ entry.checked_on|local_timestamp:lang }}</p>
+{% if o.sequence_evidence %}<p>{{ 'Sequence evidence'|tr:lang }} · {{ o.sequence }} · {{ o.sequence_evidence }}</p>{% endif %}
+{% if coordinator and entry.is_current %}
+<details><summary>{{ 'Synthetic teaching references'|tr:lang }}</summary>
+<p>{{ 'References are illustrative and do not verify curriculum equivalence.'|tr:lang }}</p>
+{% for ref in o.teaching_references.all %}
+<p>{{ ref.outcome.concept.curriculum.board }} · {{ ref.outcome.concept.code }} · {{ ref.outcome.code }} · {{ ref.status|tr:lang }} · {{ ref.rationale }}</p>
+{% if ref.status == 'pending' %}<form method="post" action="{% url 'catalogue-reference' o.pk %}">{% csrf_token %}
+<input type="hidden" name="action" value="decide"><input type="hidden" name="reference" value="{{ ref.pk }}">
+<label>{{ 'Review note'|tr:lang }}<input name="note" maxlength="500" required></label>
+<button name="decision" value="reviewed">{{ 'Review reference'|tr:lang }}</button>
+<button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button></form>{% endif %}
+{% endfor %}
+<form method="post" action="{% url 'catalogue-reference' o.pk %}">{% csrf_token %}
+<input type="hidden" name="action" value="propose">
+<label>{{ 'Synthetic outcome'|tr:lang }}<select name="outcome" required><option value="">—</option>
+{% for target in reference_targets %}<option value="{{ target.pk }}">{{ target.concept.curriculum.board }} {{ target.concept.curriculum.version }} · {{ target.concept.code }} · {{ target.code }}</option>{% endfor %}
+</select></label><label>{{ 'Rationale'|tr:lang }}<input name="note" maxlength="500" required></label>
+<button>{{ 'Propose reference'|tr:lang }}</button></form></details>{% endif %}
+{% if coordinator and entry.is_current and o.review_state == 'pending' %}
+<form method="post" action="{% url 'catalogue-outcome-review' o.pk %}">{% csrf_token %}
+<label>{{ 'Review note'|tr:lang }}<input name="note" maxlength="500" required></label>
+<button name="decision" value="reviewed">{{ 'Review annotation'|tr:lang }}</button>
+<button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button></form>
+{% endif %}
+</article>{% empty %}<p>{{ 'No stored outcomes'|tr:lang }}</p>{% endfor %}</section>
+{% if entry.supersedes_id %}<p><a href="{% url 'catalogue-detail' entry.supersedes_id %}">{{ 'Previous revision'|tr:lang }}</a></p>{% endif %}
+{% if coordinator and entry.is_current %}<p><a class="button" href="{% url 'catalogue-revise' entry.pk %}">{{ 'Update metadata'|tr:lang }}</a></p>
+{% if entry.review_status == 'pending' %}<p><a class="button" href="{% url 'catalogue-review' entry.pk %}">{{ 'Review entry'|tr:lang }}</a></p>{% endif %}{% endif %}
+{% endblock %}

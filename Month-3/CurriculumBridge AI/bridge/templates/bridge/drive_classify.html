@@ -1,0 +1,9 @@
+{% extends 'bridge/base.html' %}
+{% block content %}
+<h1>Review Drive classification</h1>
+<p>Filename suggestions are unverified. Check the board, programme, grade, subject,
+edition, content language and teaching medium separately. No file is copied.</p>
+<p>Private folder path: {{ meta.private_path }} · {{ meta.mime_type }}</p>
+<form method="post" class="card">{% csrf_token %}{{ form.as_p }}<button>Save classification for independent review</button></form>
+<a href="{% url 'resource-library' %}">Back to library</a>
+{% endblock %}

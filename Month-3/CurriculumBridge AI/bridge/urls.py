@@ -1,0 +1,36 @@
+from django.urls import path
+from . import views
+from .knowledge_views import ImportBatchDetail, KnowledgeAction, TransferComparison, TransferCoverageAction
+
+urlpatterns = [
+    path('knowledge/sources', KnowledgeAction.as_view(), {'operation': 'source'}),
+    path('knowledge/import', KnowledgeAction.as_view(), {'operation': 'import'}),
+    path('knowledge/imports', KnowledgeAction.as_view(), {'operation': 'stage'}),
+    path('knowledge/imports/<int:pk>', ImportBatchDetail.as_view()),
+    path('knowledge/imports/<int:pk>/review', KnowledgeAction.as_view(), {'operation': 'review'}),
+    path('knowledge/curricula/<int:pk>/publish', KnowledgeAction.as_view(), {'operation': 'publish'}),
+    path('knowledge/mappings/<int:pk>/annotate', KnowledgeAction.as_view(), {'operation': 'annotate'}),
+    path('knowledge/transfers/<int:pk>/correction', KnowledgeAction.as_view(), {'operation': 'correction'}),
+    path('knowledge/corrections/<int:pk>/decision', KnowledgeAction.as_view(), {'operation': 'resolve'}),
+    path('transfers/<int:pk>/comparison', TransferComparison.as_view()),
+    path('transfers/<int:pk>/coverage-reviews', TransferCoverageAction.as_view()),
+    path('csrf', views.csrf), path('login', views.sign_in), path('logout', views.sign_out),
+    path('me', views.Me.as_view()), path('transfers', views.Transfers.as_view()),
+    path('transfers/<int:pk>/gaps', views.Gaps.as_view()),
+    path('transfers/<int:pk>/diagnostic', views.Diagnostic.as_view()),
+    path('transfers/<int:pk>/plan-preview', views.PlanPreview.as_view()),
+    path('coordinator', views.CoordinatorOverview.as_view()),
+    path('students/<str:synthetic_id>/progress', views.StudentProgress.as_view()),
+    path('learners', views.Learners.as_view()),
+    path('learners/<int:pk>', views.LearnerDetail.as_view()),
+    path('transfers/<int:pk>/plans', views.Plans.as_view()),
+    path('transfers/<int:pk>/revision', views.Revision.as_view()),
+    path('plans/<int:pk>/decision', views.PlanDecision.as_view()),
+    path('mappings/<int:pk>/decision', views.MappingDecision.as_view()),
+    path('mappings/propose', views.MatchProposal.as_view()),
+    path('mappings/manual', views.ManualMapping.as_view()),
+    path('prerequisites', views.EdgeCreate.as_view()),
+    path('prerequisites/<int:pk>/decision', views.EdgeDecision.as_view()),
+    path('curricula/import', views.CurriculumImport.as_view()),
+    path('curricula', views.Curricula.as_view()),
+]

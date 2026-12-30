@@ -1,0 +1,12 @@
+{% extends 'bridge/base.html' %}
+{% block content %}
+<h1>Import resource metadata</h1>
+<p>Enter a JSON array of factual metadata and original summaries. No files are uploaded. Directory links must be approved publisher directories. Imports remain pending independent review.</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if result %}<section class="card"><h2>Preview</h2><ul>{% for row in result %}<li>{{ row.title }} · {% if row.exists %}Already present{% else %}New pending record{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+<form method="post" class="card">{% csrf_token %}<label for="metadata">Metadata JSON</label>
+<textarea id="metadata" name="metadata" rows="16" required>{{ raw }}</textarea>
+<button name="action" value="preview">Preview and validate</button>
+{% if result %}<button name="action" value="commit">Import pending records</button>{% endif %}</form>
+<a href="{% url 'resource-library' %}">Back to library</a>
+{% endblock %}

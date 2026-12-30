@@ -1,0 +1,14 @@
+{% load bridge_labels %}
+<section class="card">
+  <h2>{{ 'Learning progress summary'|tr:lang }}</h2>
+  <p>{{ 'Aggregate across transfer cases'|tr:lang }} · {{ report.transfers }} {{ 'Transfer cases'|tr:lang }}</p>
+  <h3>{{ 'Diagnostic completion'|tr:lang }}</h3>
+  <p>{{ report.diagnostic_completed }} / {{ report.diagnostic_available }} {{ 'available diagnostics completed'|tr:lang }}</p>
+  {% if report.diagnostic_available %}<progress max="{{ report.diagnostic_available }}" value="{{ report.diagnostic_completed }}" aria-label="{{ 'Diagnostic completion'|tr:lang }}"></progress>{% endif %}
+  {% include 'bridge/concept_summary.html' %}
+  <p class="muted">{{ 'Concepts are counted once per transfer case.'|tr:lang }}</p>
+  <h3>{{ 'Approved plan progress'|tr:lang }}</h3>
+  <p>{{ report.approved_plans }} {{ 'approved plans'|tr:lang }} · {{ report.approved_plan.secure }} / {{ report.approved_plan.total }} {{ 'plan concepts with secure evidence'|tr:lang }}</p>
+  {% if report.approved_plan.total %}<progress max="{{ report.approved_plan.total }}" value="{{ report.approved_plan.secure }}" aria-label="{{ 'Approved plan progress'|tr:lang }}"></progress>{% endif %}
+  <p class="muted">{{ 'Plan progress reflects secure diagnostic evidence, not lesson completion.'|tr:lang }}</p>
+</section>
