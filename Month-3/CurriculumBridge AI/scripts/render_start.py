@@ -28,8 +28,10 @@ def configuration(env):
         raise ValueError('Distinct strong deployment secrets are required')
     if env.get('CB_ENV') != 'production' or env.get('CB_DB_SSLMODE') != 'verify-full':
         raise ValueError('Production and verify-full TLS are required')
-    if env.get('CB_DB_PROVIDER') != 'supabase' or not re.fullmatch(r'db\.[a-z0-9]{20}\.supabase\.co', env['CB_DB_HOST']) or env['CB_DB_HOST'] != env.get('CB_EXPECTED_DB_HOST'):
-        raise ValueError('Dedicated database target is required')
+    from config.db_guard import validate_database
+    if env.get('CB_DB_PROVIDER') != 'supabase':
+        raise ValueError('Supabase provider required')
+    validate_database(env)
     if not os.path.isfile(env['CB_DB_SSLROOTCERT']):
         raise ValueError('Trusted database CA file is required')
     port = int(env.get('PORT', '10000'))

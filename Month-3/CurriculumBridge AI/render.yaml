@@ -35,5 +35,11 @@ services:
         sync: false
       - key: CB_TRUST_PROXY_SSL
         sync: false
-      - key: CB_EXPECTED_DB_HOST
+      - key: CB_DB_MODE
+        sync: false
+      - key: CB_PROJECT_REF
+        sync: false
+      - key: CB_DB_POOLER_HOST
+        sync: false
+      - key: CB_DB_RUNTIME_ROLE
         sync: false

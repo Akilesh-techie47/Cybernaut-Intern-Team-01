@@ -18,3 +18,6 @@ ROOT_URLCONF = 'config.render_urls'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
+
+from .db_guard import validate_database
+validate_database(os.environ)
