@@ -253,8 +253,7 @@ def tr(value, language):
             keys = catalogue()[language]
             key = next((k for k in keys if k.casefold() == str(value).casefold()), None)
             if key:
-                with translation.override(language):
-                    return translation.gettext(key)
+                return keys[key]
         return value
     value = str(value)
     if value in TAMIL:
@@ -275,8 +274,7 @@ def import_error(value, language):
             keys = catalogue()[language]
             key = next((k for k in keys if k.casefold() == str(value).casefold()), None)
             if key:
-                with translation.override(language):
-                    return translation.gettext(key)
+                return keys[key]
         return value
     messages = {
         'missing or unknown fields': 'தேவையான புலங்கள் இல்லை அல்லது அறியப்படாத புலங்கள் உள்ளன',
@@ -428,3 +426,14 @@ TAMIL.update({
  'Additional concepts appear in the full report':'முழு அறிக்கையில் கூடுதல் கருத்துகள் உள்ளன',
  'Syllabus':'பாடத்திட்டம்', 'Textbook':'பாடநூல்', 'Study':'கற்றல் வளம்', 'Paper':'வினாத்தாள்',
 })
+
+from bridge.ui_translations import _STUDENT_KEYS, _STUDENT_ROWS
+TAMIL.update(zip(_STUDENT_KEYS, _STUDENT_ROWS["ta"].split("|")))
+
+TAMIL.update({'Approved':'அங்கீகரிக்கப்பட்டது','Clear':'அழிக்கவும்','Draft':'வரைவு','Open':'திறக்கவும்'})
+
+from bridge.ui_translations import _FILTER_KEYS, _FILTER_ROWS
+TAMIL.update(zip(_FILTER_KEYS, _FILTER_ROWS["ta"].split("|")))
+
+from bridge.ui_translations import _SIMPLE_KEYS, _SIMPLE_ROWS
+TAMIL.update(zip(_SIMPLE_KEYS, _SIMPLE_ROWS["ta"].split("|")))

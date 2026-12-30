@@ -1,17 +1,23 @@
 {% extends 'bridge/base.html' %}
 {% load bridge_labels %}
 {% block content %}
+<section class="workspace-intro library-intro"><div>
+<p class="eyebrow">{{ 'Subject'|tr:lang }} · {{ 'Grade'|tr:lang }}</p>
 <h1>{{ 'Resource library'|tr:lang }}</h1>
 <p>Reviewed resource descriptions and approved links. Coverage is partial. File access depends on rights and permission.</p>
-<form method="get" class="card">
-<label for="q">{{ 'Search'|tr:lang }}</label><input id="q" name="q" value="{{ q }}">
-<label for="kind">{{ 'Resource type'|tr:lang }}</label><select id="kind" name="kind"><option value="">{{ 'All types'|tr:lang }}</option>{% for value,label in kinds %}<option value="{{ value }}" {% if selected_kind == value %}selected{% endif %}>{{ label|tr:lang }}</option>{% endfor %}</select>
-<div class="grid">{% for filter in filters %}<div>
-<label for="filter-{{ filter.key }}">{{ filter.label|tr:lang }}</label>
-<input id="filter-{{ filter.key }}" name="{{ filter.key }}" value="{{ filter.value }}" list="options-{{ filter.key }}">
-<datalist id="options-{{ filter.key }}">{% for option in filter.options %}<option value="{{ option }}"></option>{% endfor %}</datalist>
-</div>{% endfor %}</div>
+</div></section>
+<form method="get" class="card" data-library-filter>
+<div class="library-search"><div><label for="q">{{ 'Search'|tr:lang }}</label><input id="q" name="q" value="{{ q }}">
+</div><div><label for="kind">{{ 'Resource type'|tr:lang }}</label><select id="kind" name="kind"><option value="">{{ 'All types'|tr:lang }}</option>{% for value,label in kinds %}<option value="{{ value }}" {% if selected_kind == value %}selected{% endif %}>{{ label|tr:lang }}</option>{% endfor %}</select></div></div>
+<div class="grid">{% for filter in filters|slice:":4" %}{% include 'bridge/library_filter.html' %}{% endfor %}</div>
+<details class="extra-filters" {% if request.GET.programme or request.GET.jurisdiction or request.GET.edition or request.GET.medium or request.GET.term %}open{% endif %}>
+  <summary>{{ 'More filters'|tr:lang }}</summary>
+  <div class="grid">{% for filter in filters|slice:"4:" %}{% include 'bridge/library_filter.html' %}{% endfor %}</div>
+</details>
 <button>{{ 'Filter resources'|tr:lang }}</button></form>
+<p class="result-count" data-library-status data-loading="{{ 'Loading…'|tr:lang }}" data-error="{{ 'Could not load results. Please try again.'|tr:lang }}" role="status" aria-live="polite"></p>
+<div data-library-results>
+<div class="section-head"><p class="result-count" role="status">{{ page.paginator.count }} {{ 'Results'|tr:lang }}</p><a href="{% url 'resource-library' %}">{{ 'Clear'|tr:lang }}</a></div>
 <div class="grid">{% for item in resources %}<article class="card">
 <p class="eyebrow">{{ item.get_kind_display }} · {{ item.status }}</p><h2>{{ item.title }}</h2>
 <p>{{ item.board }} · {{ item.jurisdiction }} · {{ item.grade }} · {{ item.subject }}</p>
@@ -35,10 +41,11 @@
 {% if item.source_evidence %}<label for="directory-{{ item.pk }}">Approved directory URL (optional)</label><input id="directory-{{ item.pk }}" name="directory_url" type="url">{% endif %}
 <button name="decision" value="approved">{{ 'Approve'|tr:lang }}</button> <button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button></form>{% endif %}
 </article>{% empty %}<p>No resources match your search.</p>{% endfor %}</div>
-{% if page.has_other_pages %}<nav aria-label="Resource pages">
+{% if page.has_other_pages %}<nav data-library-pages aria-label="Resource pages">
 {% if page.has_previous %}<a href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
 <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
 {% if page.has_next %}<a href="?{{ page_query }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+</div>
 {% if coordinator %}<section class="card"><h2>Submit resource metadata</h2><p><a href="{% url 'resource-ingest' %}">Import metadata JSON</a></p>
 <p>Provide original summaries or documented permission. Link only to approved official hosts. A different coordinator must review the submission.</p>
 <form method="post">{% csrf_token %}{{ form.as_p }}<button>Submit for review</button></form></section>{% endif %}

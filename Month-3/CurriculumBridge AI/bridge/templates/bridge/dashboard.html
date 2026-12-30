@@ -1,19 +1,44 @@
 {% extends 'bridge/base.html' %}{% load bridge_labels %}
 {% block content %}
-<p class="eyebrow">{{ role|tr:lang }}</p>
-<h1>{{ 'Dashboard'|tr:lang }}</h1>
+<section class="workspace-intro">
+  <div><p class="eyebrow">{{ role|tr:lang }}</p>
+  <h1>{{ 'Dashboard'|tr:lang }}</h1>
+  <p>{{ 'Transfer cases'|tr:lang }} · {{ 'Resource library'|tr:lang }} · {{ 'Progress'|tr:lang }}</p></div>
+  <svg class="dashboard-art" viewBox="0 0 220 100" aria-hidden="true">
+    <path d="M8 79 Q110 -31 212 79 M8 86 H212 M30 58 V86 M57 32 V86 M84 17 V86 M110 12 V86 M136 17 V86 M163 32 V86 M190 58 V86" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <circle cx="110" cy="12" r="5" fill="currentColor"/>
+  </svg>
+</section>
 {% if role == 'teacher' or role == 'student' %}
-  <section class="card">
-    <h2>{{ 'Transfer cases'|tr:lang }}</h2>
-    <div class="grid">
-      {% for t in transfers %}
-        <article class="card"><span class="pill">{% if t.learner.receiving.local_year %}{{ t.learner.receiving.local_year }}{% else %}{{ 'Grade'|tr:lang }} {{ t.learner.grade }}{% endif %}</span>
-          <h3><a href="{% url 'transfer-page' t.id %}">{{ t.learner.synthetic_id }}</a></h3>
-          <p>{{ t.learner.previous.board }} → {{ t.learner.receiving.board }}</p>
-        </article>
-      {% empty %}<p>{{ 'No records yet'|tr:lang }}</p>{% endfor %}
-    </div>
-  </section>
+<div class="metric-grid">
+  <a class="metric-tile" href="?"><strong>{{ case_metrics.total }}</strong><span>{{ 'Transfer cases'|tr:lang }}</span></a>
+  <a class="metric-tile" href="?state=approved"><strong>{{ case_metrics.approved }}</strong><span>{{ 'Approved'|tr:lang }}</span></a>
+  {% if role == 'teacher' %}<a class="metric-tile" href="?state=draft"><strong>{{ case_metrics.draft }}</strong><span>{{ 'Draft'|tr:lang }}</span></a>{% endif %}
+</div>
+<section class="card">
+  <div class="section-head"><h2>{{ 'Transfer cases'|tr:lang }}</h2><span class="result-count" aria-live="polite"><b data-visible-count>{{ transfers|length }}</b> {{ 'Results'|tr:lang }}</span></div>
+  <form method="get" class="filter-bar">
+    <div><label for="case-search">{{ 'Search'|tr:lang }}</label><input id="case-search" data-case-search name="q" value="{{ case_query }}" placeholder="{{ 'Student ID'|tr:lang }} / {{ 'Board'|tr:lang }}"></div>
+    <div><label for="case-state">{{ 'Review'|tr:lang }}</label><select id="case-state" data-case-state name="state">
+      <option value="">{{ 'All'|tr:lang }}</option>
+      <option value="approved" {% if case_state == 'approved' %}selected{% endif %}>{{ 'Approved'|tr:lang }}</option>
+      {% if role == 'teacher' %}<option value="draft" {% if case_state == 'draft' %}selected{% endif %}>{{ 'Draft'|tr:lang }}</option><option value="rejected" {% if case_state == 'rejected' %}selected{% endif %}>{{ 'Rejected'|tr:lang }}</option>{% endif %}
+      <option value="none" {% if case_state == 'none' %}selected{% endif %}>{{ 'No records yet'|tr:lang }}</option>
+    </select></div><button>{{ 'Search'|tr:lang }}</button><a href="/" class="button">{{ 'Clear'|tr:lang }}</a>
+  </form>
+  <div class="grid">
+  {% for t in transfers %}
+    <article class="case-card" data-case-card data-status="{{ t.ui_plan_status|default:'none' }}">
+      <span class="status-chip" data-status="{{ t.ui_plan_status|default:'none' }}">{% if t.ui_plan_status %}{{ t.ui_plan_status|capfirst|tr:lang }}{% else %}{{ 'No records yet'|tr:lang }}{% endif %}</span>
+      <h3>{{ t.learner.synthetic_id }}</h3>
+      <p>{{ t.learner.previous.board }} → {{ t.learner.receiving.board }}</p>
+      <small>{% if t.learner.receiving.local_year %}{{ t.learner.receiving.local_year }}{% else %}{{ 'Grade'|tr:lang }} {{ t.learner.grade }}{% endif %} · {{ t.learner.receiving.subject }}</small>
+      <a class="case-link" href="{% url 'transfer-page' t.id %}">{{ 'Open'|tr:lang }} →</a>
+    </article>
+  {% empty %}<p class="empty-state">{{ 'No records yet'|tr:lang }}</p>{% endfor %}
+  </div>
+  <p class="empty-state" data-filter-empty hidden>{{ 'No records yet'|tr:lang }}</p>
+</section>
 {% endif %}
 {% if role == 'teacher' and available %}
   <section class="card"><h2>{{ 'New transfer'|tr:lang }}</h2>

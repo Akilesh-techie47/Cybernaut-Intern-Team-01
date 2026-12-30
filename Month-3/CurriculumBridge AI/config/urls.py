@@ -11,6 +11,7 @@ from bridge.import_pages import import_page
 from bridge.india_pages import india_catalogue, review_india_scope
 
 urlpatterns = [
+    path('start-here', pages.student_journey, name='student-journey'),
     path('theme', theme, name='theme'),
     path('library/import', ingest, name='resource-ingest'),
     path('library', library, name='resource-library'),

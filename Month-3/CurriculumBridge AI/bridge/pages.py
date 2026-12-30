@@ -39,7 +39,28 @@ def require_role(user, expected):
 @never_cache
 def dashboard(request):
     user_role = role(request.user)
-    context = {'role': user_role, 'transfers': visible_transfers(request.user).order_by('-id')}
+    from django.db.models import OuterRef, Subquery
+    cases = visible_transfers(request.user).order_by('-id')
+    plan_status = BridgePlan.objects.filter(transfer_id=OuterRef('pk')).order_by('-version')
+    if user_role == Profile.Role.STUDENT:
+        plan_status = plan_status.filter(status='approved')
+    cases = cases.annotate(ui_plan_status=Subquery(plan_status.values('status')[:1]))
+    context = {'role': user_role, 'transfers': cases}
+    if user_role in (Profile.Role.TEACHER, Profile.Role.STUDENT):
+        context['case_metrics'] = {
+            'total': cases.count(),
+            'approved': cases.filter(ui_plan_status='approved').count(),
+            'draft': cases.filter(ui_plan_status='draft').count() if user_role == Profile.Role.TEACHER else 0,
+        }
+        query = request.GET.get('q', '')[:100].strip()
+        state = request.GET.get('state', '')
+        allowed = ('approved', 'none') if user_role == Profile.Role.STUDENT else ('approved', 'draft', 'rejected', 'none')
+        if query:
+            cases = cases.filter(Q(learner__synthetic_id__icontains=query) |
+                Q(learner__receiving__board__icontains=query) | Q(learner__previous__board__icontains=query))
+        if state in allowed:
+            cases = cases.filter(ui_plan_status__isnull=True) if state == 'none' else cases.filter(ui_plan_status=state)
+        context.update(transfers=cases, case_query=query, case_state=state if state in allowed else '')
     if user_role == Profile.Role.TEACHER:
         context['available'] = LearnerProfile.objects.filter(teacher=request.user, transfers__isnull=True)
         context['learners'] = LearnerProfile.objects.filter(teacher=request.user).order_by('synthetic_id')
@@ -228,3 +249,25 @@ def gap_print(request, pk):
     rows = gap_report(transfer)
     return render(request, 'bridge/gap_print.html', {'transfer': transfer, 'lang': language,
         'rows': rows[:6], 'remaining': max(0, len(rows)-6)})
+
+
+@login_required
+@never_cache
+def student_journey(request):
+    require_role(request.user, Profile.Role.STUDENT)
+    from .services import gap_report
+    journeys = []
+    for transfer in visible_transfers(request.user):
+        plan = transfer.plans.filter(status='approved').order_by('-version').first()
+        if not plan:
+            journeys.append({'transfer': transfer, 'steps': [], 'approved': False})
+            continue
+        evidence = {row['id']: row['evidence_status'] for row in gap_report(transfer, include_coverage=False)}
+        steps = [{'concept': item.concept, 'status': evidence.get(item.concept_id, 'untested'),
+                  'reason': item.reason} for item in plan.items.select_related('concept').order_by('position')]
+        next_step = next((step for step in steps if step['status'] != 'secure'), None)
+        if next_step:
+            next_step['is_next'] = True
+        journeys.append({'transfer': transfer, 'steps': steps, 'approved': True,
+            'secure': sum(step['status'] == 'secure' for step in steps), 'total': len(steps)})
+    return render(request, 'bridge/student_journey.html', {'journeys': journeys})

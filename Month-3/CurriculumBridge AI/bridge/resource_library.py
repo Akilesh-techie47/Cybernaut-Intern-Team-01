@@ -139,7 +139,7 @@ def library(request):
     params.pop('page', None)
     return render(request, 'bridge/resource_library.html', {'resources': page, 'page': page, 'page_query': params.urlencode(),
         'form': form, 'coordinator': r == 'coordinator', 'filters': [{'key':k, 'value':request.GET.get(k,''), 'label':labels[k], 'options':facets[k]} for k in
-        ('subject','board','programme','jurisdiction','grade','edition','language','medium','term')], 'kinds': LearningResource.Kind.choices,
+        ('subject','board','grade','language','programme','jurisdiction','edition','medium','term')], 'kinds': LearningResource.Kind.choices,
         'storage_enabled': bool(settings.CB_STORAGE_URL and settings.CB_STORAGE_BUCKET and settings.CB_STORAGE_SIGNING_KEY), 'subjects': SUBJECTS, 'selected_kind': request.GET.get('kind',''), 'q': q, 'lang': request.session.get('language','en')})
 
 @login_required

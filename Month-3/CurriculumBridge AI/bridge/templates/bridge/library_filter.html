@@ -1,0 +1,6 @@
+{% load bridge_labels %}
+<div>
+<label for="filter-{{ filter.key }}">{{ filter.label|tr:lang }}</label>
+<input id="filter-{{ filter.key }}" name="{{ filter.key }}" value="{{ filter.value }}" list="options-{{ filter.key }}">
+<datalist id="options-{{ filter.key }}">{% for option in filter.options %}<option value="{{ option }}"></option>{% endfor %}</datalist>
+</div>

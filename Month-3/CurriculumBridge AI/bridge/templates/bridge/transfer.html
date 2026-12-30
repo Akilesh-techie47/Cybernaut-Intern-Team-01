@@ -157,17 +157,15 @@
   </section>
 {% endif %}
 {% if role == 'student' %}
-  <section class="card"><h2>{{ 'Next topics'|tr:lang }}</h2>
-    {% for p in plans %}<ol>{% for item in p.items.all|slice:':3' %}<li>{% learning_title item.concept lang %}<br><small>{% learning_reason item.reason item.concept lang %}</small></li>{% endfor %}</ol>
-    <h3>{{ 'Learning plan'|tr:lang }}</h3><ol>{% for item in p.items.all %}<li>{% learning_title item.concept lang %}<br><small>{% learning_reason item.reason item.concept lang %}</small></li>{% endfor %}</ol>
-    {% empty %}<p>{{ 'No approved plan yet'|tr:lang }}</p>{% endfor %}
+  <section class="card"><h2>{{ 'Your next step'|tr:lang }}</h2>
+    <p><a class="button" href="{% url 'student-journey' %}">{{ 'Start here'|tr:lang }}</a></p>
   </section>
-  {% if assessment %}<section class="card"><h2>{{ 'Diagnostic'|tr:lang }}</h2>
+  {% if assessment %}<section class="card"><h2>{{ 'Short check'|tr:lang }}</h2>
     <form method="post" action="{% url 'action' %}">{% csrf_token %}<input type="hidden" name="action" value="answers"><input type="hidden" name="transfer_id" value="{{ transfer.id }}"><input type="hidden" name="assessment_id" value="{{ assessment.id }}"><input type="hidden" name="submission_key" value="{{ submission_key }}">
       {% for q in assessment.questions.all %}<label for="q{{ q.id }}">{% learning_question q lang %}</label>
         <input id="q{{ q.id }}" name="answer_{{ q.id }}" maxlength="80" required>
         <label><input type="checkbox" name="flag" value="{{ q.id }}"> {{ 'Language confusion'|tr:lang }} · {{ forloop.counter }}</label>
-      {% endfor %}<p><button>{{ 'Submit answers'|tr:lang }}</button></p>
+      {% endfor %}<p><button>{{ 'Send answers'|tr:lang }}</button></p>
     </form>
   </section>{% endif %}
 {% endif %}

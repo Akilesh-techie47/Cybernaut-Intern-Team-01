@@ -8,6 +8,8 @@ from config.urls import urlpatterns as existing
 
 PUBLIC = {
     'bridge/site.css': 'text/css',
+    'bridge/workspace.css': 'text/css',
+    'bridge/workspace.js': 'text/javascript',
     'bridge/icon.svg': 'image/svg+xml',
 }
 
