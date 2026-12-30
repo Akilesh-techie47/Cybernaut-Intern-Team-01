@@ -11,6 +11,6 @@
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <p><button>{{ 'Sign in'|tr:lang }}</button></p>
   </form>
-  <p>New here? <a href="{% url 'register' %}">{{ "Create a learner account"|tr:lang }}</a></p>
+  <p>{{ 'New here?'|tr:lang }} <a href="{% url 'register' %}">{{ "Create a learner account"|tr:lang }}</a></p>
 </section>
 {% endblock %}

@@ -4,10 +4,12 @@
 <section class="workspace-intro library-intro"><div>
 <p class="eyebrow">{{ 'Subject'|tr:lang }} · {{ 'Grade'|tr:lang }}</p>
 <h1>{{ 'Resource library'|tr:lang }}</h1>
-<p>Reviewed resource descriptions and approved links. Coverage is partial. File access depends on rights and permission.</p>
+<p>{{ 'Reviewed resource descriptions and approved links. Coverage is partial. File access depends on rights and permission.'|tr:lang }}</p>
 </div>{% include 'bridge/classroom_art.html' %}</section>
 <form method="get" class="card" data-library-filter>
 <p>{{ 'Suggestions include search examples. Only reviewed resources are available to learners.'|tr:lang }}</p>
+<label><input type="checkbox" name="drive" value="1" {% if drive_only %}checked{% endif %}> {{ 'Only approved Google Drive links'|tr:lang }} ({{ drive_count }})</label>
+<p>{{ 'Use the Google account with access to the file.'|tr:lang }}</p>
 <div class="library-search"><div><label for="q">{{ 'Search'|tr:lang }}</label><input id="q" name="q" value="{{ q }}">
 </div><div><label for="kind">{{ 'Resource type'|tr:lang }}</label><select id="kind" name="kind"><option value="">{{ 'All types'|tr:lang }}</option>{% for value,label in kinds %}<option value="{{ value }}" {% if selected_kind == value %}selected{% endif %}>{{ label|tr:lang }}</option>{% endfor %}</select></div></div>
 <div class="grid">{% for filter in filters|slice:":4" %}{% include 'bridge/library_filter.html' %}{% endfor %}</div>
@@ -23,18 +25,18 @@
 <p class="notice" role="status">{{ 'No reviewed resources are available yet. Ask your teacher about learning materials.'|tr:lang }}</p>
 {% endif %}
 <div class="grid">{% for item in resources %}<article class="card">
-<p class="eyebrow">{{ item.get_kind_display }} · {{ item.status }}</p><h2>{{ item.title }}</h2>
+<p class="eyebrow">{{ item.get_kind_display|tr:lang }} · {{ item.status|tr:lang }}</p><h2>{{ item.title }}</h2>
 <p>{{ item.board }} · {{ item.jurisdiction }} · {{ item.grade }} · {{ item.subject }}</p>
 {% if coordinator and item.source_access == 'drive' %}<p>Private path: {{ item.drive_metadata.private_path }} · Modified: {{ item.drive_metadata.modified_at }} · Permission reference: {{ item.drive_metadata.viewer_permission_ref|default:"Pending" }}</p>{% endif %}
-{% if item.source_access == 'drive' %}<p class="notice" lang="en">Drive metadata only · existing viewer permissions apply.</p>
+{% if item.source_access == 'drive' %}<p class="notice" >{{ 'Drive metadata only · existing viewer permissions apply.'|tr:lang }}</p>
 {% if coordinator and item.status == 'pending' and item.drive_metadata.in_scope %}<p><a href="{% url 'drive-classify' item.pk %}">Review Drive classification</a></p>{% endif %}
-{% if item.status == 'approved' and item.visibility == 'public' and item.drive_metadata.viewer_url %}<p><a href="{{ item.drive_metadata.viewer_url }}" rel="noopener noreferrer">Open in Drive with your existing access</a></p>{% endif %}{% endif %}
-{% if item.source_access == 'reference' %}<p class="notice" lang="en">Catalogue metadata only · file access and reuse permission require separate review.</p>{% endif %}
+{% if item.status == 'approved' and item.visibility == 'public' and item.reviewed_by_id and item.drive_metadata.classified_at and item.drive_metadata.viewer_permission_ref and item.drive_metadata.viewer_url %}<p><a class="button" href="{{ item.drive_metadata.viewer_url }}" rel="noopener noreferrer">{{ 'Open in Drive with your existing access'|tr:lang }}</a></p>{% endif %}{% endif %}
+{% if item.source_access == 'reference' %}<p class="notice" >{{ 'Catalogue metadata only · file access and reuse permission require separate review.'|tr:lang }}</p>{% endif %}
 <p>{% for tag in item.subjects.all %}{{ tag.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-<p>{{ item.programme }} · {{ item.edition }} · {{ item.term }} · Subject {{ item.subject }} · Content {{ item.language }} · Medium {{ item.medium }}</p><p lang="{{ item.language }}">{{ item.summary }}</p>
-<p>Publisher: {{ item.publisher|default:"Unknown" }} · Source check date: {{ item.checked_on|default:"Not recorded" }}</p>
-{% if coordinator %}{% if item.source_evidence %}<p>Private source reference: {{ item.source_evidence.source_id }} · {{ item.source_evidence.private_url }} · {{ item.source_evidence.provenance }} · {{ item.source_evidence.source_note }} · {{ item.source_evidence.permission_note }}</p>{% endif %}<p>Publisher: {{ item.publisher }} · Supplied check date: {{ item.checked_on|default:"Not checked" }} · {{ item.visibility }} · Rights: {{ item.get_rights_basis_display }} · {{ item.rights_reference }}</p>{% endif %}
-{% if item.storage_key and item.status == 'approved' and item.visibility == 'public' and storage_enabled %}<form method="post" action="{% url 'resource-download' item.pk %}">{% csrf_token %}<button>Open private resource</button></form>{% endif %}
+<p>{{ item.programme }} · {{ item.edition }} · {{ item.term }} · {{ "Subject"|tr:lang }} {{ item.subject }} · {{ "Content language"|tr:lang }} {{ item.language }} · {{ "Teaching medium"|tr:lang }} {{ item.medium }}</p><p lang="{{ item.language }}">{{ item.summary }}</p>
+<p>{{ "Publisher"|tr:lang }} · {{ item.publisher|default:"Unknown" }} · {{ "Date checked"|tr:lang }} · {{ item.checked_on|default:"Not recorded"|tr:lang }}</p>
+{% if coordinator %}{% if item.source_evidence %}<p>Private source reference: {{ item.source_evidence.source_id }} · {{ item.source_evidence.private_url }} · {{ item.source_evidence.provenance }} · {{ item.source_evidence.source_note }} · {{ item.source_evidence.permission_note }}</p>{% endif %}<p>{{ "Publisher"|tr:lang }} · {{ item.publisher }} · Supplied check date: {{ item.checked_on|default:"Not checked" }} · {{ item.visibility }} · Rights: {{ item.get_rights_basis_display }} · {{ item.rights_reference }}</p>{% endif %}
+{% if item.storage_key and item.status == 'approved' and item.visibility == 'public' and storage_enabled %}<form method="post" action="{% url 'resource-download' item.pk %}">{% csrf_token %}<button>{{ 'Open private resource'|tr:lang }}</button></form>{% endif %}
 {% if item.source_url %}<p><a href="{{ item.source_url }}" rel="noopener noreferrer">{{ 'Open official source'|tr:lang }}</a></p>{% endif %}
 {% if coordinator %}{% for event in item.review_events.all %}<p>Review {{ event.created_at }} · {{ event.actor.username }} · {{ event.before.status }} → {{ event.after.status }} · {{ event.after.visibility }} · {{ event.note }}</p>{% endfor %}{% endif %}
 {% if coordinator and item.status == 'pending' and item.created_by_id != user.id and item.source_access != 'drive' or coordinator and item.status == 'pending' and item.created_by_id != user.id and item.drive_metadata.classified_at and item.drive_metadata.in_scope %}<form method="post" action="{% url 'resource-review' item.pk %}">{% csrf_token %}
@@ -46,10 +48,10 @@
 <button name="decision" value="approved">{{ 'Approve'|tr:lang }}</button> <button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button></form>{% endif %}
 </article>{% empty %}{% if library_total and has_filters %}<p>{{ 'No resources match your filters. Clear them or try a different search.'|tr:lang }} <a href="{% url 'resource-library' %}">{{ 'Clear'|tr:lang }}</a></p>
 {% elif coordinator %}<p>{{ 'No resource records have been submitted yet.'|tr:lang }}</p>{% endif %}{% endfor %}</div>
-{% if page.has_other_pages %}<nav data-library-pages aria-label="Resource pages">
-{% if page.has_previous %}<a href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
-<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-{% if page.has_next %}<a href="?{{ page_query }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+{% if page.has_other_pages %}<nav data-library-pages aria-label="{{ 'Resource pages'|tr:lang }}" >
+{% if page.has_previous %}<a href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">{{ 'Previous'|tr:lang }}</a>{% endif %}
+<span>{{ "Page"|tr:lang }} {{ page.number }} / {{ page.paginator.num_pages }}</span>
+{% if page.has_next %}<a href="?{{ page_query }}&amp;page={{ page.next_page_number }}">{{ 'Next'|tr:lang }}</a>{% endif %}</nav>{% endif %}
 </div>
 {% if coordinator %}<section class="card"><h2>Submit resource metadata</h2><p><a href="{% url 'resource-ingest' %}">Import metadata JSON</a></p>
 <p>Provide original summaries or documented permission. Link only to approved official hosts. A different coordinator must review the submission.</p>

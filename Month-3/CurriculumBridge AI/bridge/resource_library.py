@@ -111,6 +111,17 @@ def library(request):
     # Build suggestions only from records this user may see. Pending/private
     # metadata must never leak through a filter or a result count.
     library_total = qs.count()
+    drive_only = request.GET.get('drive') == '1'
+    ready = qs.filter(status='approved', visibility='public', source_access='drive',
+        drive_metadata__in_scope=True, drive_metadata__viewer_allowed=True,
+        drive_metadata__classified_at__isnull=False, reviewed_by__isnull=False,
+        drive_metadata__file_id__regex=r'^[A-Za-z0-9_-]{10,128}$').exclude(
+            drive_metadata__viewer_permission_ref='')
+    drive_count = ready.count()
+    if drive_only:
+        qs = ready
+    subjects_ta = {'கணிதம்':'Mathematics','தமிழ்':'Tamil','அறிவியல்':'Science',
+                   'சமூக அறிவியல்':'Social Science','ஆங்கிலம்':'English','இந்தி':'Hindi'}
     facets = {}
     for field in ('board','jurisdiction','grade','edition','language','medium','term','programme'):
         facets[field] = [v for v in qs.order_by(field).values_list(field, flat=True).distinct()[:150] if v]
@@ -144,7 +155,7 @@ def library(request):
                     | Q(grade__iexact='Standard '+number) | Q(grade__iexact='Grade '+number)
                     | Q(grade__iexact='Std '+number))
             elif key == 'subject':
-                sid = subject_id(value)
+                sid = subject_id(subjects_ta.get(value, value))
                 qs = qs.filter(Q(subjects__code=sid) | Q(subject_id=sid)).distinct() if sid else qs.none()
             elif key == 'medium':
                 v = value.casefold()
@@ -154,19 +165,23 @@ def library(request):
                 qs = qs.filter(**{key + '__iexact': value})
 
     q = request.GET.get('q','')[:100].strip()
-    if q:
-        search = (Q(title__icontains=q) | Q(summary__icontains=q) | Q(board__icontains=q)
-                  | Q(subject__icontains=q) | Q(grade__icontains=q) | Q(edition__icontains=q)
-                  | Q(programme__icontains=q) | Q(jurisdiction__icontains=q) | Q(language__icontains=q))
-        if subject_id(q):
-            search |= Q(subjects__code=subject_id(q))
+    for word in q.split()[:10]:
+        search = (Q(title__icontains=word) | Q(summary__icontains=word) | Q(board__icontains=word)
+                  | Q(subject__icontains=word) | Q(grade__icontains=word) | Q(edition__icontains=word)
+                  | Q(programme__icontains=word) | Q(jurisdiction__icontains=word) | Q(language__icontains=word))
+        if word.casefold() in language_codes:
+            search |= Q(language__iexact=language_codes[word.casefold()])
+        sid = subject_id(subjects_ta.get(word, word))
+        if sid:
+            search |= Q(subjects__code=sid) | Q(subject_id=sid)
         qs = qs.filter(search).distinct()
     page = Paginator(qs.select_related('source_evidence','drive_metadata').prefetch_related('subjects').order_by('title','pk'), 25).get_page(request.GET.get('page'))
     params = request.GET.copy()
     params.pop('page', None)
     return render(request, 'bridge/resource_library.html', {'resources': page, 'page': page, 'page_query': params.urlencode(),
         'form': form, 'coordinator': r == 'coordinator', 'library_total': library_total,
-        'has_filters': any(request.GET.get(k) for k in ('q','kind','subject','board','grade','language','programme','jurisdiction','edition','medium','term')),
+        'drive_count': drive_count, 'drive_only': drive_only,
+        'has_filters': drive_only or any(request.GET.get(k) for k in ('q','kind','subject','board','grade','language','programme','jurisdiction','edition','medium','term')),
         'filters': [{'key':k, 'value':request.GET.get(k,''), 'label':labels[k], 'options':facets[k]} for k in
         ('subject','board','grade','language','programme','jurisdiction','edition','medium','term')], 'kinds': LearningResource.Kind.choices,
         'storage_enabled': bool(settings.CB_STORAGE_URL and settings.CB_STORAGE_BUCKET and settings.CB_STORAGE_SIGNING_KEY), 'subjects': SUBJECTS, 'selected_kind': request.GET.get('kind',''), 'q': q, 'lang': request.session.get('language','en')})

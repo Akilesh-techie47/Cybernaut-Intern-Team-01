@@ -1,4 +1,4 @@
 {% extends 'bridge/base.html' %}
-{% block content %}<section class="card"><h1>Account created</h1>
-<p>Sign in with your nickname and password. Your teacher can help assign your learning record.</p>
-<a class="button" href="{% url 'login' %}">Sign in</a></section>{% endblock %}
+{% load bridge_labels %}{% block content %}<section class="card"><h1>{{ 'Account created'|tr:lang }}</h1>
+<p>{{ 'Sign in with your nickname and password. Your teacher can help assign your learning record.'|tr:lang }}</p>
+<a class="button" href="{% url 'login' %}">{{ 'Sign in'|tr:lang }}</a></section>{% endblock %}
