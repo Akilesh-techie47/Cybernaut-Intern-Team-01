@@ -7,6 +7,7 @@
 <p>Reviewed resource descriptions and approved links. Coverage is partial. File access depends on rights and permission.</p>
 </div>{% include 'bridge/classroom_art.html' %}</section>
 <form method="get" class="card" data-library-filter>
+<p>{{ 'Suggestions include search examples. Only reviewed resources are available to learners.'|tr:lang }}</p>
 <div class="library-search"><div><label for="q">{{ 'Search'|tr:lang }}</label><input id="q" name="q" value="{{ q }}">
 </div><div><label for="kind">{{ 'Resource type'|tr:lang }}</label><select id="kind" name="kind"><option value="">{{ 'All types'|tr:lang }}</option>{% for value,label in kinds %}<option value="{{ value }}" {% if selected_kind == value %}selected{% endif %}>{{ label|tr:lang }}</option>{% endfor %}</select></div></div>
 <div class="grid">{% for filter in filters|slice:":4" %}{% include 'bridge/library_filter.html' %}{% endfor %}</div>
@@ -18,6 +19,9 @@
 <p class="result-count" data-library-status data-loading="{{ 'Loading…'|tr:lang }}" data-error="{{ 'Could not load results. Please try again.'|tr:lang }}" role="status" aria-live="polite"></p>
 <div data-library-results>
 <div class="section-head"><p class="result-count" role="status">{{ page.paginator.count }} {{ 'Results'|tr:lang }}</p><a href="{% url 'resource-library' %}">{{ 'Clear'|tr:lang }}</a></div>
+{% if not library_total and not coordinator %}
+<p class="notice" role="status">{{ 'No reviewed resources are available yet. Ask your teacher about learning materials.'|tr:lang }}</p>
+{% endif %}
 <div class="grid">{% for item in resources %}<article class="card">
 <p class="eyebrow">{{ item.get_kind_display }} · {{ item.status }}</p><h2>{{ item.title }}</h2>
 <p>{{ item.board }} · {{ item.jurisdiction }} · {{ item.grade }} · {{ item.subject }}</p>
@@ -27,7 +31,7 @@
 {% if item.status == 'approved' and item.visibility == 'public' and item.drive_metadata.viewer_url %}<p><a href="{{ item.drive_metadata.viewer_url }}" rel="noopener noreferrer">Open in Drive with your existing access</a></p>{% endif %}{% endif %}
 {% if item.source_access == 'reference' %}<p class="notice" lang="en">Catalogue metadata only · file access and reuse permission require separate review.</p>{% endif %}
 <p>{% for tag in item.subjects.all %}{{ tag.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-<p>{{ item.programme }} · {{ item.edition }} · {{ item.term }} · Subject {{ item.subject }} · Content {{ item.language }} · Medium {{ item.medium }}</p><p lang="en">{{ item.summary }}</p>
+<p>{{ item.programme }} · {{ item.edition }} · {{ item.term }} · Subject {{ item.subject }} · Content {{ item.language }} · Medium {{ item.medium }}</p><p lang="{{ item.language }}">{{ item.summary }}</p>
 <p>Publisher: {{ item.publisher|default:"Unknown" }} · Source check date: {{ item.checked_on|default:"Not recorded" }}</p>
 {% if coordinator %}{% if item.source_evidence %}<p>Private source reference: {{ item.source_evidence.source_id }} · {{ item.source_evidence.private_url }} · {{ item.source_evidence.provenance }} · {{ item.source_evidence.source_note }} · {{ item.source_evidence.permission_note }}</p>{% endif %}<p>Publisher: {{ item.publisher }} · Supplied check date: {{ item.checked_on|default:"Not checked" }} · {{ item.visibility }} · Rights: {{ item.get_rights_basis_display }} · {{ item.rights_reference }}</p>{% endif %}
 {% if item.storage_key and item.status == 'approved' and item.visibility == 'public' and storage_enabled %}<form method="post" action="{% url 'resource-download' item.pk %}">{% csrf_token %}<button>Open private resource</button></form>{% endif %}
@@ -40,7 +44,8 @@
 <label><input type="checkbox" name="allow_drive_viewer" value="1"> Confirm permission for the existing Drive viewer link</label>{% endif %}
 {% if item.source_evidence %}<label for="directory-{{ item.pk }}">Approved directory URL (optional)</label><input id="directory-{{ item.pk }}" name="directory_url" type="url">{% endif %}
 <button name="decision" value="approved">{{ 'Approve'|tr:lang }}</button> <button name="decision" value="rejected">{{ 'Reject'|tr:lang }}</button></form>{% endif %}
-</article>{% empty %}<p>No resources match your search.</p>{% endfor %}</div>
+</article>{% empty %}{% if library_total and has_filters %}<p>{{ 'No resources match your filters. Clear them or try a different search.'|tr:lang }} <a href="{% url 'resource-library' %}">{{ 'Clear'|tr:lang }}</a></p>
+{% elif coordinator %}<p>{{ 'No resource records have been submitted yet.'|tr:lang }}</p>{% endif %}{% endfor %}</div>
 {% if page.has_other_pages %}<nav data-library-pages aria-label="Resource pages">
 {% if page.has_previous %}<a href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
 <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>

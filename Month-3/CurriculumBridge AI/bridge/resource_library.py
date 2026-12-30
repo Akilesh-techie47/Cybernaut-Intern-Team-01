@@ -1,3 +1,4 @@
+import re
 from urllib.parse import urlsplit
 from django import forms
 from django.contrib.auth.decorators import login_required
@@ -116,14 +117,33 @@ def library(request):
     subject_codes = set(qs.exclude(subject_id='').values_list('subject_id', flat=True))
     subject_codes.update(ResourceSubject.objects.filter(resources__in=qs).values_list('code', flat=True))
     facets['subject'] = [label for code, label in SUBJECTS.items() if code in subject_codes]
+    # Search vocabulary is independent of catalogue availability.
+    language_codes = dict(zip(('english','hindi','telugu','tamil','malayalam','kannada','bengali','marathi','gujarati'),
+                              ('en','hi','te','ta','ml','kn','bn','mr','gu')))
+    language_codes.update({name.casefold(): code for code, name in LANGUAGES})
+    examples = dict(subject=SUBJECTS.values(), board=['Tamil Nadu', 'CBSE'],
+        grade=['5','6','7'], language=dict(LANGUAGES), medium=dict(LANGUAGES),
+        programme=['Supplementary practice'], jurisdiction=['India','Tamil Nadu'],
+        edition=['Original 1'], term=['Term 1','Term 2','Term 3'])
+    for key, values in examples.items():
+        if not facets[key]:
+            facets[key] = list(values)
     labels = {'edition':'Edition / year', 'jurisdiction':'Country / state', 'language':'Content language',
               'medium':'Teaching medium', 'term':'Term', 'programme':'Programme', 'subject':'Subject', 'grade':'Grade', 'board':'Board'}
     for key in ('kind','board','jurisdiction','grade','subject','edition','language','medium','term','programme','status'):
         if key == 'status' and r != 'coordinator':
             continue
-        value = request.GET.get(key, '')[:100]
+        value = request.GET.get(key, '')[:100].strip()
         if value:
-            if key == 'subject':
+            if key in ('language','medium'):
+                value = language_codes.get(value.casefold(), value)
+            grade = re.fullmatch(r'(?:(?:class|grade|standard|std) *?)?([1-9]|1[0-2])', value, re.I)
+            if key == 'grade' and grade:
+                number = grade.group(1)
+                qs = qs.filter(Q(grade=number) | Q(grade__iexact='Class '+number)
+                    | Q(grade__iexact='Standard '+number) | Q(grade__iexact='Grade '+number)
+                    | Q(grade__iexact='Std '+number))
+            elif key == 'subject':
                 sid = subject_id(value)
                 qs = qs.filter(Q(subjects__code=sid) | Q(subject_id=sid)).distinct() if sid else qs.none()
             elif key == 'medium':
@@ -133,7 +153,7 @@ def library(request):
             else:
                 qs = qs.filter(**{key + '__iexact': value})
 
-    q = request.GET.get('q','')[:100]
+    q = request.GET.get('q','')[:100].strip()
     if q:
         search = (Q(title__icontains=q) | Q(summary__icontains=q) | Q(board__icontains=q)
                   | Q(subject__icontains=q) | Q(grade__icontains=q) | Q(edition__icontains=q)

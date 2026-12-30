@@ -2,75 +2,75 @@
 {% load bridge_labels %}
 {% block content %}
 <div class="landing">
-<nav class="landing-nav" aria-label="Welcome page sections">
- <a href="#why">Why it matters</a><a href="#how">How it works</a>
- <a href="#example">Try an example</a><a href="#library">Resources</a><a href="#faq">FAQs</a>
+<nav class="landing-nav" aria-label="{{ 'Welcome page sections'|tr:lang }}">
+ <a href="#why">{{ "Why it matters"|tr:lang }}</a><a href="#how">{{ "How it works"|tr:lang }}</a>
+ <a href="#example">{{ "Try an example"|tr:lang }}</a><a href="#library">{{ "Resources"|tr:lang }}</a><a href="#faq">{{ "FAQs"|tr:lang }}</a>
 </nav>
 <section class="workspace-intro library-intro landing-hero">
  <div><p class="eyebrow">CurriculumBridge</p><h1>{{ "New school? Let's catch up together."|tr:lang }}</h1>
- <p>Changing schools, boards or languages can feel like starting a new chapter. Find your next learning step with your teacher.</p>
- <p><a class="button" href="#example">Try a learning activity →</a></p>
+ <p>{{ "Changing schools, boards or languages can feel like starting a new chapter. Find your next learning step with your teacher."|tr:lang }}</p>
+ <p><a class="button" href="#example">{{ "Try a learning activity →"|tr:lang }}</a></p>
  <p><a href="{% url 'register' %}">{{ "Create a learner account"|tr:lang }}</a> · <a href="{% url 'login' %}">{{ "Sign in"|tr:lang }}</a></p></div>
  {% include 'bridge/classroom_art.html' %}
 </section>
 <section id="why" class="card landing-section">
- <p class="eyebrow">The challenge</p><h2>{{ "Every move is different"|tr:lang }}</h2>
- <p>A new class may study a topic earlier or later. A learner may also use a different language in class. Missing records do not tell us what someone knows.</p>
- <p>A short check and a teacher's review help identify what to practise and what still needs checking.</p>
+ <p class="eyebrow">{{ "The challenge"|tr:lang }}</p><h2>{{ "Every move is different"|tr:lang }}</h2>
+ <p>{{ "A new class may study a topic earlier or later. A learner may also use a different language in class. Missing records do not tell us what someone knows."|tr:lang }}</p>
+ <p>{{ "A short check and a teacher's review help identify what to practise and what still needs checking."|tr:lang }}</p>
 </section>
 <section id="how" class="card landing-section">
- <p class="eyebrow">The learning journey</p><h2>{{ "Four steps together"|tr:lang }}</h2>
+ <p class="eyebrow">{{ "The learning journey"|tr:lang }}</p><h2>{{ "Four steps together"|tr:lang }}</h2>
  <ol class="landing-grid">
- <li><span class="landing-number">1</span><h3>{{ "Compare"|tr:lang }}</h3><p>Look at the recorded topics in the old and new curricula. Uncertain matches stay under review.</p></li>
- <li><span class="landing-number">2</span><h3>{{ "Check"|tr:lang }}</h3><p>Try a short diagnostic. Answers provide evidence about individual concepts.</p></li>
- <li><span class="landing-number">3</span><h3>{{ "Bridge"|tr:lang }}</h3><p>See suggested steps and their prerequisites. A teacher reviews the plan before assigning it.</p></li>
- <li><span class="landing-number">4</span><h3>{{ "Learn"|tr:lang }}</h3><p>Follow approved steps, practise and check progress again.</p></li>
+ <li><span class="landing-number">1</span><h3>{{ "Compare"|tr:lang }}</h3><p>{{ "Look at the recorded topics in the old and new curricula. Uncertain matches stay under review."|tr:lang }}</p></li>
+ <li><span class="landing-number">2</span><h3>{{ "Check"|tr:lang }}</h3><p>{{ "Try a short diagnostic. Answers provide evidence about individual concepts."|tr:lang }}</p></li>
+ <li><span class="landing-number">3</span><h3>{{ "Bridge"|tr:lang }}</h3><p>{{ "See suggested steps and their prerequisites. A teacher reviews the plan before assigning it."|tr:lang }}</p></li>
+ <li><span class="landing-number">4</span><h3>{{ "Learn"|tr:lang }}</h3><p>{{ "Follow approved steps, practise and check progress again."|tr:lang }}</p></li>
  </ol>
 </section>
 <section id="example" class="card landing-section">
- <p class="eyebrow">Fictional example</p><h2>{{ "Try a small transfer activity"|tr:lang }}</h2>
- <p>A learner moves to a class studying fractions. We can check one idea together: which fraction is equal to one half?</p>
- <a class="button" href="{% url 'guest-activity' %}">Check your answer →</a>
- <p><small>No account needed. This example does not create a learner record.</small></p>
+ <p class="eyebrow">{{ "Fictional example"|tr:lang }}</p><h2>{{ "Try a small transfer activity"|tr:lang }}</h2>
+ <p>{{ "A learner moves to a class studying fractions. We can check one idea together: which fraction is equal to one half?"|tr:lang }}</p>
+ <a class="button" href="{% url 'guest-activity' %}">{{ "Check your answer →"|tr:lang }}</a>
+ <p><small>{{ "No account needed. This example does not create a learner record."|tr:lang }}</small></p>
 </section>
 <section id="library" class="card landing-section">
- <p class="eyebrow">Resource library</p><h2>{{ "Find materials for your next chapter"|tr:lang }}</h2>
- <p>Explore approved resources by board, class, subject, language and year. For example, a teacher can look for Class 7 Mathematics in English or Hindi when planning a transfer.</p>
+ <p class="eyebrow">{{ "Resource library"|tr:lang }}</p><h2>{{ "Find materials for your next chapter"|tr:lang }}</h2>
+ <p>{{ "Explore approved resources by board, class, subject, language and year. For example, a teacher can look for Class 7 Mathematics in English or Hindi when planning a transfer."|tr:lang }}</p>
  <div class="landing-grid">
-  <article><h3>{{ "Textbooks"|tr:lang }}</h3><p>Book catalogue references for a particular class and edition.</p></article>
-  <article><h3>{{ "Syllabuses"|tr:lang }}</h3><p>Curriculum scope and source information for comparing topics.</p></article>
-  <article><h3>{{ "Question papers"|tr:lang }}</h3><p>Reviewed assessment references for understanding question formats.</p></article>
-  <article><h3>{{ "Study materials"|tr:lang }}</h3><p>Supplementary resources to support teacher-guided practice.</p></article>
+  <article><h3>{{ "Textbooks"|tr:lang }}</h3><p>{{ "Book catalogue references for a particular class and edition."|tr:lang }}</p></article>
+  <article><h3>{{ "Syllabuses"|tr:lang }}</h3><p>{{ "Curriculum scope and source information for comparing topics."|tr:lang }}</p></article>
+  <article><h3>{{ "Question papers"|tr:lang }}</h3><p>{{ "Reviewed assessment references for understanding question formats."|tr:lang }}</p></article>
+  <article><h3>{{ "Study materials"|tr:lang }}</h3><p>{{ "Supplementary resources to support teacher-guided practice."|tr:lang }}</p></article>
  </div>
- <p>Broader collections may be under review. A catalogue entry does not grant access to a file or permission to copy it.</p>
- <p>Regional-language coverage is a goal. Available languages vary by source. Only approved resources are shown to learners, and linked files retain their own access permissions.</p>
- <a href="{% url 'login' %}">Sign in to explore approved resources →</a>
+ <p>{{ "Broader collections may be under review. A catalogue entry does not grant access to a file or permission to copy it."|tr:lang }}</p>
+ <p>{{ "Regional-language coverage is a goal. Available languages vary by source. Only approved resources are shown to learners, and linked files retain their own access permissions."|tr:lang }}</p>
+ <a href="{% url 'login' %}">{{ "Sign in to explore approved resources →"|tr:lang }}</a>
 </section>
 <section class="card landing-section">
  <h2>{{ "Who uses CurriculumBridge?"|tr:lang }}</h2>
  <div class="landing-grid">
- <article><h3>{{ "Students"|tr:lang }}</h3><p>Complete short checks and follow teacher-approved learning steps.</p></article>
- <article><h3>{{ "Teachers"|tr:lang }}</h3><p>Review evidence, adjust plans and track assigned learners' progress.</p></article>
- <article><h3>{{ "Coordinators"|tr:lang }}</h3><p>Review curriculum sources and mappings, and inspect the audit history.</p></article>
+ <article><h3>{{ "Students"|tr:lang }}</h3><p>{{ "Complete short checks and follow teacher-approved learning steps."|tr:lang }}</p></article>
+ <article><h3>{{ "Teachers"|tr:lang }}</h3><p>{{ "Review evidence, adjust plans and track assigned learners' progress."|tr:lang }}</p></article>
+ <article><h3>{{ "Coordinators"|tr:lang }}</h3><p>{{ "Review curriculum sources and mappings, and inspect the audit history."|tr:lang }}</p></article>
  </div>
 </section>
 <section class="card landing-section">
- <p class="eyebrow">India and beyond</p><h2>Built for different learning journeys</h2>
- <p>Our goal is to support moves across Indian states, boards and languages, and eventually more international programmes. Catalogue entries and translations have different levels of review. Coverage is partial.</p>
- <p>We use synthetic examples for demonstrations. Private learner records and unapproved resources stay behind access controls.</p>
+ <p class="eyebrow">{{ "India and beyond"|tr:lang }}</p><h2>{{ "Built for different learning journeys"|tr:lang }}</h2>
+ <p>{{ "Our goal is to support moves across Indian states, boards and languages, and eventually more international programmes. Catalogue entries and translations have different levels of review. Coverage is partial."|tr:lang }}</p>
+ <p>{{ "We use synthetic examples for demonstrations. Private learner records and unapproved resources stay behind access controls."|tr:lang }}</p>
 </section>
 <section id="faq" class="card landing-section">
  <h2>{{ "Frequently asked questions"|tr:lang }}</h2>
- <details><summary>Does changing boards mean a learner has a gap?</summary><p>No. A curriculum difference suggests something to check. Diagnostic evidence and teacher review guide the plan.</p></details>
- <details><summary>Can I try it without an account?</summary><p>Yes. The fictional activity works without registration and does not save your answer as learner evidence.</p></details>
- <details><summary>Who can approve a plan?</summary><p>An authorized teacher reviews the plan before it becomes visible to the assigned learner.</p></details>
- <details><summary>Can I register as a teacher?</summary><p>Public registration creates an unassigned learner account only. Teacher and coordinator access must be provisioned by an authorized administrator.</p></details>
+ <details><summary>{{ "Does changing boards mean a learner has a gap?"|tr:lang }}</summary><p>{{ "No. A curriculum difference suggests something to check. Diagnostic evidence and teacher review guide the plan."|tr:lang }}</p></details>
+ <details><summary>{{ "Can I try it without an account?"|tr:lang }}</summary><p>{{ "Yes. The fictional activity works without registration and does not save your answer as learner evidence."|tr:lang }}</p></details>
+ <details><summary>{{ "Who can approve a plan?"|tr:lang }}</summary><p>{{ "An authorized teacher reviews the plan before it becomes visible to the assigned learner."|tr:lang }}</p></details>
+ <details><summary>{{ "Can I register as a teacher?"|tr:lang }}</summary><p>{{ "Public registration creates an unassigned learner account only. Teacher and coordinator access must be provisioned by an authorized administrator."|tr:lang }}</p></details>
 </section>
 <section class="card landing-section landing-end">
- <h2>Ready to take the next step?</h2>
+ <h2>{{ "Ready to take the next step?"|tr:lang }}</h2>
  <a class="button" href="{% url 'register' %}">{{ "Create a learner account"|tr:lang }}</a>
- <a href="{% url 'login' %}">{{ "Sign in"|tr:lang }}</a> · <a href="{% url 'guest-activity' %}">Try the activity</a>
+ <a href="{% url 'login' %}">{{ "Sign in"|tr:lang }}</a> · <a href="{% url 'guest-activity' %}">{{ "Try the activity"|tr:lang }}</a>
 </section>
-<footer class="landing-footer">CurriculumBridge · <a href="#page-top">Back to top</a></footer>
+<footer class="landing-footer">CurriculumBridge · <a href="#page-top">{{ "Back to top"|tr:lang }}</a></footer>
 </div>
 {% endblock %}
