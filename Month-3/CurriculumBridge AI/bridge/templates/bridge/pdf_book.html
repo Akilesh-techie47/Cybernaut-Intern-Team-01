@@ -1,0 +1,33 @@
+{% extends 'bridge/base.html' %}{% load bridge_labels static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'bridge/book.css' %}">
+<script type="module" src="{% static 'bridge/pdf_book.js' %}"></script>
+{% endblock %}
+{% block content %}
+<section class="book-reader" aria-labelledby="book-title" data-pdf-book
+         data-content="{% url 'resource-pdf-content' resource.pk %}"
+         data-engine="{% static 'bridge/pdfjs/build/pdf.min.mjs' %}"
+         data-worker="{% static 'bridge/pdfjs/build/pdf.worker.min.mjs' %}">
+  <p><a href="{% url 'resource-library' %}">{{ 'Resource library'|tr:lang }}</a></p>
+  <h1 id="book-title">{{ resource.title }}</h1>
+  <p role="status" data-pdf-status>Opening book…</p>
+  <div class="pdf-stage">
+    <div class="pdf-spread" data-pdf-spread>
+      {% for side in '12' %}
+      <article class="pdf-leaf" data-pdf-leaf{% if side == '2' %} hidden{% endif %}>
+        <canvas aria-hidden="true"></canvas>
+        <details data-pdf-text hidden><summary>Read page text</summary><p></p></details>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  <nav class="book-controls" aria-label="Book pages">
+    <button type="button" data-pdf-prev aria-disabled="true">Previous page</button>
+    <button type="button" data-pdf-next aria-disabled="true">Next page</button>
+    <button type="button" data-pdf-mode aria-pressed="false" disabled>Two-page view</button>
+    <label class="pdf-scrubber">Go to page <input type="range" data-pdf-scrubber min="1" max="1" value="1" disabled></label>
+  </nav>
+  <noscript><p>Enable JavaScript to turn pages here, or download the PDF.</p></noscript>
+  <p><a href="{% url 'resource-pdf-content' resource.pk %}">Download PDF</a></p>
+</section>
+{% endblock %}

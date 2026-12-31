@@ -2,10 +2,10 @@ from django.urls import include, path
 from django.contrib.auth.views import LogoutView
 from bridge.middleware import LocalizedLoginView
 from bridge.resource_library import library, resource_review, theme
-from bridge.private_resources import download
+from bridge.private_resources import download, pdf_content, read_pdf
 from bridge.resource_ingest import ingest
 from bridge.drive_classify import classify
-from bridge.demo_materials import read_demo_material
+from bridge.demo_materials import read_demo_material, read_grade7_maths
 from bridge import public_pages
 from bridge import pages
 from bridge import health, catalogue_pages, catalogue_reference_pages
@@ -18,9 +18,12 @@ urlpatterns = [
     path('theme', theme, name='theme'),
     path('library/import', ingest, name='resource-ingest'),
     path('library', library, name='resource-library'),
+    path('library/grade-7-maths/read', read_grade7_maths, name='read-grade7-maths'),
     path('library/<int:pk>/read-demo', read_demo_material, name='resource-read-demo'),
     path('library/<int:pk>/classify-drive', classify, name='drive-classify'),
     path('library/<int:pk>/download', download, name='resource-download'),
+    path('library/<int:pk>/read', read_pdf, name='resource-read-pdf'),
+    path('library/<int:pk>/pdf-content', pdf_content, name='resource-pdf-content'),
     path('library/<int:pk>/review', resource_review, name='resource-review'),
     path('india/scope/<int:pk>/review', review_india_scope, name='india-scope-review'),
     path('india', india_catalogue, name='india-catalogue'),

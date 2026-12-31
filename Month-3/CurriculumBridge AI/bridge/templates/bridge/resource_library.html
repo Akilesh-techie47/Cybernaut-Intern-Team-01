@@ -5,7 +5,7 @@
 <p class="eyebrow">{{ 'Subject'|tr:lang }} · {{ 'Grade'|tr:lang }}</p>
 <h1>{{ 'Resource library'|tr:lang }}</h1>
 <p>{{ 'Reviewed resource descriptions and approved links. Coverage is partial. File access depends on rights and permission.'|tr:lang }}</p>
-{% if user.profile.role == 'student' %}<p><a href="{% url 'student-demo' %}#grade-7-maths">Open the Grade 7 Maths demo activity</a></p>{% endif %}
+<p><a class="button" href="{% url 'read-grade7-maths' %}">Open Grade 7 Maths practice book</a></p>
 </div>{% include 'bridge/classroom_art.html' %}</section>
 <form method="get" class="card" data-library-filter>
 <p>{{ 'Suggestions include search examples. Only reviewed resources are available to learners.'|tr:lang }}</p>
@@ -38,7 +38,8 @@
 <p>{{ item.programme }} · {{ item.edition }} · {{ item.term }} · {{ "Subject"|tr:lang }} {{ item.subject }} · {{ "Content language"|tr:lang }} {{ item.language }} · {{ "Teaching medium"|tr:lang }} {{ item.medium }}</p><p lang="{{ item.language }}">{{ item.summary }}</p>
 <p>{{ "Publisher"|tr:lang }} · {{ item.publisher|default:"Unknown" }} · {{ "Date checked"|tr:lang }} · {{ item.checked_on|default:"Not recorded"|tr:lang }}</p>
 {% if coordinator %}{% if item.source_evidence %}<p>Private source reference: {{ item.source_evidence.source_id }} · {{ item.source_evidence.private_url }} · {{ item.source_evidence.provenance }} · {{ item.source_evidence.source_note }} · {{ item.source_evidence.permission_note }}</p>{% endif %}<p>{{ "Publisher"|tr:lang }} · {{ item.publisher }} · Supplied check date: {{ item.checked_on|default:"Not checked" }} · {{ item.visibility }} · Rights: {{ item.get_rights_basis_display }} · {{ item.rights_reference }}</p>{% endif %}
-{% if item.storage_key and item.status == 'approved' and item.visibility == 'public' and storage_enabled %}<form method="post" action="{% url 'resource-download' item.pk %}">{% csrf_token %}<button>{{ 'Open private resource'|tr:lang }}</button></form>{% endif %}
+{% if item.has_pdf_reader and storage_enabled %}<p><a class="button" href="{% url 'resource-read-pdf' item.pk %}">Read in book view</a></p>
+{% elif item.storage_key and item.status == 'approved' and item.visibility == 'public' and storage_enabled %}<form method="post" action="{% url 'resource-download' item.pk %}">{% csrf_token %}<button>{{ 'Open private resource'|tr:lang }}</button></form>{% endif %}
 {% if item.source_url %}<p><a href="{{ item.source_url }}" rel="noopener noreferrer">{{ 'Open official source'|tr:lang }}</a></p>{% endif %}
 {% if coordinator %}{% for event in item.review_events.all %}<p>Review {{ event.created_at }} · {{ event.actor.username }} · {{ event.before.status }} → {{ event.after.status }} · {{ event.after.visibility }} · {{ event.note }}</p>{% endfor %}{% endif %}
 {% if coordinator and item.status == 'pending' and item.created_by_id != user.id and item.source_access != 'drive' or coordinator and item.status == 'pending' and item.created_by_id != user.id and item.drive_metadata.classified_at and item.drive_metadata.in_scope %}<form method="post" action="{% url 'resource-review' item.pk %}">{% csrf_token %}

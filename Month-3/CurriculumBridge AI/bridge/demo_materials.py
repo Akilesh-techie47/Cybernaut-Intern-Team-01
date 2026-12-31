@@ -1,6 +1,7 @@
-"""Original reading activities for the isolated mentor demo."""
+"""Original book pages and the mentor demo's approved reading activities."""
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
@@ -31,6 +32,43 @@ ACTIVITIES = {
     ),
 }
 
+GRADE_7_PAGES = (
+    ('Read the number line', (
+        'Zero separates the positive numbers on its right from the negative numbers on its left. The farther right a number sits, the greater it is.',
+        'Imagine five marks labelled −2, −1, 0, 1 and 2, from left to right. −1 is greater than −2 because −1 is one step to its right.',
+        'Try comparing −4 and −7 before you turn the page.',
+    )),
+    ('Move left and right', (
+        '−4 is greater than −7. On a number line, move three steps right to go from −7 to −4.',
+        'Moving right adds. Moving left subtracts. Start at 2 and move five steps left. Count the landing points: 1, 0, −1, −2, −3. So 2 − 5 = −3.',
+        'Now start at −4 and move six steps right. What number do you reach?',
+    )),
+    ('Cross zero', (
+        'From −4, four rightward steps take you to zero. The last two steps take you to 2, so −4 + 6 = 2.',
+        'A lift starts at floor −2. It goes up five floors, then down four floors. Write the starting point and both moves as a calculation before you turn the page.',
+    )),
+    ('Check your reasoning', (
+        'The lift reaches floor 3 when it goes up five floors. It then reaches floor −1 when it goes down four floors. The calculation is −2 + 5 − 4 = −1.',
+        'Draw your own number line and mark every floor where the lift stops. Explain how the line shows the difference between starting below zero and moving left.',
+    )),
+)
+
+
+def render_book(request, *, title, subject, pages):
+    page = Paginator(pages, 1).get_page(request.GET.get('page', '1'))
+    return render(request, 'bridge/demo_material.html', {
+        **language_context(request), 'title': title, 'subject': subject, 'book_page': page,
+        'pages': pages, 'turn_back': request.GET.get('turn') == 'back',
+    })
+
+
+@login_required
+@never_cache
+@require_GET
+def read_grade7_maths(request):
+    return render_book(request, title='Number line practice', subject='Grade 7 Maths',
+                       pages=GRADE_7_PAGES)
+
 
 def has_demo_material(resource):
     return (settings.SETTINGS_MODULE == 'config.settings_transition_review'
@@ -48,7 +86,6 @@ def read_demo_material(request, pk):
     if not has_demo_material(resource):
         raise Http404
     goal, example, exercise, answer = ACTIVITIES[resource.title]
-    return render(request, 'bridge/demo_material.html', {
-        **language_context(request), 'resource': resource, 'goal': goal,
-        'example': example, 'exercise': exercise, 'answer': answer,
-    })
+    return render_book(request, title=resource.title,
+                       subject=f'{resource.grade} · {resource.subject}',
+                       pages=((goal, (example,)), ('Try it', (exercise,)), ('Check your answer', (answer,))))

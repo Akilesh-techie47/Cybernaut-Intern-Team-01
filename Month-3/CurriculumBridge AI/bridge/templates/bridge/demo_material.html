@@ -1,13 +1,29 @@
-{% extends 'bridge/base.html' %}{% load bridge_labels %}
+{% extends 'bridge/base.html' %}{% load bridge_labels static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'bridge/book.css' %}">
+<script src="{% static 'bridge/book.js' %}" defer></script>
+{% endblock %}
 {% block content %}
-<article class="card" lang="en">
-  <h1>{{ resource.title }}</h1>
-  <p>{{ resource.grade }} · {{ resource.subject }}</p>
-  <h2>{{ goal }}</h2>
-  <p>{{ example }}</p>
-  <h2>Try it</h2>
-  <p>{{ exercise }}</p>
-  <details><summary>Show the answer</summary><p>{{ answer }}</p></details>
-</article>
-<p><a href="{% url 'resource-library' %}">{{ 'Resource library'|tr:lang }}</a></p>
+<section class="book-reader" data-book-reader data-page="{{ book_page.number }}" lang="en" aria-labelledby="book-title">
+  <p><a href="{% url 'resource-library' %}">{{ 'Resource library'|tr:lang }}</a></p>
+  <header class="book-heading">
+    <p class="eyebrow">{{ subject }} · Original CurriculumBridge activity</p>
+    <h1 id="book-title">{{ title }}</h1>
+  </header>
+  <div class="book-spread">
+    <div class="book-verso" aria-hidden="true">{{ title }}</div>
+    {% for heading, paragraphs in pages %}
+    <article class="book-leaf{% if turn_back and forloop.counter == book_page.number %} book-leaf-back{% endif %}"
+             data-book-page{% if forloop.counter != book_page.number %} hidden{% endif %}>
+      <h2>{{ heading }}</h2>
+      {% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+    </article>
+    {% endfor %}
+  </div>
+  <nav class="book-controls" aria-label="Book pages">
+    <a class="button" data-book-prev rel="prev"{% if book_page.has_previous %} href="?page={{ book_page.previous_page_number }}&amp;turn=back"{% else %} aria-disabled="true"{% endif %}>Previous page</a>
+    <span class="book-folio" role="status" data-book-status>Page {{ book_page.number }} of {{ book_page.paginator.num_pages }}</span>
+    <a class="button" data-book-next rel="next"{% if book_page.has_next %} href="?page={{ book_page.next_page_number }}"{% else %} aria-disabled="true"{% endif %}>Next page</a>
+  </nav>
+</section>
 {% endblock %}

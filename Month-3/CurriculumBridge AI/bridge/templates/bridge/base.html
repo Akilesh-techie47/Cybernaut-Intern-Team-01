@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{% static 'bridge/site.css' %}">
   <link rel="stylesheet" href="{% static 'bridge/workspace.css' %}">
   <script src="{% static 'bridge/workspace.js' %}" defer></script>
+  {% block extra_head %}{% endblock %}
 </head>
 <body id="page-top" data-theme="{{ request.session.theme|default:'light' }}">
 <a class="skip" href="#main">{{ 'Skip to content'|tr:lang }}</a>

@@ -1,5 +1,8 @@
+from io import BytesIO
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from .models import Profile, LearningResource, AuditEvent
 from .resource_library import safe_link
 
@@ -39,6 +42,43 @@ class ResourceLibraryTests(TestCase):
         self.assertContains(self.client.get('/library', {'language':'ta','subject':'Mathematics'}), self.data['title'])
         self.assertNotContains(self.client.get('/library', {'language':'hi'}), self.data['title'])
         self.assertNotContains(self.client.get('/library'), self.data['rights_reference'])
+
+    @override_settings(CB_STORAGE_URL='https://synthetic.supabase.co',
+                       CB_STORAGE_BUCKET='test', CB_STORAGE_SIGNING_KEY='test-only')
+    def test_pdf_reader_enforces_review_and_visibility_for_content(self):
+        obj = LearningResource.objects.create(**self.data, created_by=self.users['a'])
+        obj.storage_key = f'resources/{obj.pk}/sample.pdf'
+        obj.save(update_fields=['storage_key'])
+        reader, content = f'/library/{obj.pk}/read', f'/library/{obj.pk}/pdf-content'
+        self.assertEqual(self.client.get(content).status_code, 302)
+        self.client.force_login(self.users['s'])
+        with patch('bridge.private_resources.open_pdf') as fetch:
+            self.assertNotContains(self.client.get('/library'), reader)
+            self.assertEqual(self.client.get(content).status_code, 404)
+            obj.status, obj.reviewed_by = 'approved', self.users['b']
+            obj.visibility = 'private'
+            obj.save(update_fields=['status', 'reviewed_by', 'visibility'])
+            self.assertEqual(self.client.get(reader).status_code, 404)
+            self.assertEqual(self.client.get(content).status_code, 404)
+            fetch.assert_not_called()
+            self.client.force_login(self.users['a'])
+            self.assertContains(self.client.get('/library'), reader)
+            self.assertContains(self.client.get(reader), content)
+            obj.visibility = 'public'
+            obj.save(update_fields=['visibility'])
+            self.client.force_login(self.users['s'])
+            data = b'%PDF-1.7 synthetic bytes'
+            fetch.return_value = (BytesIO(data), len(data))
+            response = self.client.get(content)
+            self.assertEqual(response['Content-Type'], 'application/pdf')
+            self.assertIn('no-store', response['Cache-Control'])
+            self.assertEqual(b''.join(response.streaming_content), data)
+            response.close()
+            obj.source_access = 'drive'
+            obj.save(update_fields=['source_access'])
+            self.assertNotContains(self.client.get('/library'), reader)
+            self.assertEqual(self.client.get(content).status_code, 403)
+            self.assertEqual(fetch.call_count, 1)
 
     def test_reject_unsafe_links_and_duplicates(self):
         self.client.force_login(self.users['a'])

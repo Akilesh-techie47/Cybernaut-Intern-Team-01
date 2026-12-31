@@ -57,6 +57,26 @@ class ReleaseWorkflowTests(TestCase):
             self.assertContains(response, 'https://www.cbse.gov.in/')
             self.assertContains(self.client.get('/student-demo', {'jurisdiction': 'LA'}), 'Regional source pending')
 
+    def test_grade7_book_opens_from_library_and_turns_pages(self):
+        path = '/library/grade-7-maths/read'
+        self.assertRedirects(self.client.get(path), '/login?next=' + path)
+        for actor in (self.student, self.coordinator):
+            self.client.force_login(actor)
+            self.assertContains(self.client.get('/library'), f'href="{path}"')
+            first = self.client.get(path)
+            self.assertContains(first, 'Page 1 of 4')
+            self.assertContains(first, 'Read the number line')
+            self.assertContains(first, 'href="?page=2"')
+            self.assertContains(first, 'data-book-page hidden', count=3)
+            self.assertContains(first, 'The lift reaches floor 3')
+            self.assertContains(first, 'bridge/book.js')
+            second = self.client.get(path, {'page': 2})
+            self.assertContains(second, 'Move left and right')
+            self.assertContains(second, 'href="?page=1&amp;turn=back"')
+            last = self.client.get(path, {'page': 4})
+            self.assertContains(last, 'Check your reasoning')
+            self.assertContains(last, 'data-book-next rel="next" aria-disabled="true"')
+
     @override_settings(SETTINGS_MODULE='config.settings_transition_review')
     def test_demo_material_reader_enforces_library_visibility(self):
         item = LearningResource.objects.create(title='Fictional fraction practice',
