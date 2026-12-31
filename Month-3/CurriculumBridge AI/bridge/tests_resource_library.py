@@ -90,6 +90,24 @@ class ResourceLibraryTests(TestCase):
         self.client.post('/library', self.data)
         self.assertEqual(LearningResource.objects.count(), 1)
 
+    def test_publisher_links_are_available_without_showing_private_drive_records(self):
+        LearningResource.objects.create(**{**self.data, 'title': 'Pending Drive fixture',
+            'source_access': 'drive', 'visibility': 'private'}, created_by=self.users['a'])
+        self.client.force_login(self.users['s'])
+        page = self.client.get('/library', {'drive': '1'})
+        self.assertContains(page, 'href="/library/publishers"')
+        self.assertNotContains(page, 'Pending Drive fixture')
+        self.client.logout()
+        page = self.client.get('/library/publishers')
+        for url in ('https://www.ncert.nic.in/index.php',
+                    'https://rcguwahati.nios.ac.in/study-material-pdfs.html',
+                    'https://cse.ap.gov.in/loadacademictextbookpublicview',
+                    'https://scert.cg.gov.in/pdf/textbook.htm'):
+            self.assertContains(page, f'href="{url}" target="_blank" rel="noopener noreferrer"')
+        self.assertNotContains(page, 'Pending Drive fixture')
+        self.assertNotContains(page, 'drive.google.com/file/')
+        self.assertNotContains(page, 'https://www.cambridgeinternational.org/')
+
     def test_theme_session_and_redirect(self):
         self.client.force_login(self.users['s'])
         response = self.client.post('/theme', {'theme':'dark','next':'https://example.org/'})

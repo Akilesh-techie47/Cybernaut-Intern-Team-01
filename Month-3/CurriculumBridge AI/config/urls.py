@@ -1,5 +1,6 @@
 from django.urls import include, path
 from django.contrib.auth.views import LogoutView
+from django.views.generic import TemplateView
 from bridge.middleware import LocalizedLoginView
 from bridge.resource_library import library, resource_review, theme
 from bridge.private_resources import download, pdf_content, read_pdf
@@ -18,6 +19,8 @@ urlpatterns = [
     path('theme', theme, name='theme'),
     path('library/import', ingest, name='resource-ingest'),
     path('library', library, name='resource-library'),
+    path('library/publishers', TemplateView.as_view(template_name='bridge/publisher_directory_page.html'),
+         name='publisher-directory'),
     path('library/grade-7-maths/read', read_grade7_maths, name='read-grade7-maths'),
     path('library/<int:pk>/read-demo', read_demo_material, name='resource-read-demo'),
     path('library/<int:pk>/classify-drive', classify, name='drive-classify'),

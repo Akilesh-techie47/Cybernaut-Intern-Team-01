@@ -1,0 +1,19 @@
+<section class="card" aria-labelledby="publisher-directories">
+  {% if lang == 'ta' %}
+  <h2 id="publisher-directories">அதிகாரப்பூர்வ நூல் பட்டியல்கள்</h2>
+  <p>உங்கள் வகுப்பு, பாடம், மொழி ஆகியவற்றுக்கான நூல்களை வெளியீட்டாளரின் தளத்தில் தேடுங்கள். இணைப்புகள் புதிய தாவலில் திறக்கும்.</p>
+  {% else %}
+  <h2 id="publisher-directories">Official textbook and study-material sites</h2>
+  <p>Use these publisher and education department sites to look up your class, subject and language. Follow the access terms on each site. Links open in a new tab.</p>
+  {% endif %}
+  <ul>
+    <li><a href="https://www.ncert.nic.in/index.php" target="_blank" rel="noopener noreferrer">NCERT</a>
+      {% if lang == 'ta' %} · வெளியீடுகள் பகுதியில் பாடநூல்களைத் தேடுங்கள்.{% else %} · Find textbooks under Publications.{% endif %}</li>
+    <li><a href="https://rcguwahati.nios.ac.in/study-material-pdfs.html" target="_blank" rel="noopener noreferrer">NIOS Guwahati</a>
+      {% if lang == 'ta' %} · படிப்புப் பொருட்களின் பட்டியல்.{% else %} · Course study-material directory.{% endif %}</li>
+    <li><a href="https://cse.ap.gov.in/loadacademictextbookpublicview" target="_blank" rel="noopener noreferrer">Andhra Pradesh School Education</a>
+      {% if lang == 'ta' %} · கல்வியாண்டு, வகுப்பு, பயிற்றுமொழி அடிப்படையில் தேடுங்கள்.{% else %} · Browse by academic year, class and medium.{% endif %}</li>
+    <li><a href="https://scert.cg.gov.in/pdf/textbook.htm" target="_blank" rel="noopener noreferrer">Chhattisgarh SCERT</a>
+      {% if lang == 'ta' %} · மாநிலப் பாடநூல் பட்டியலைப் பாருங்கள்.{% else %} · Browse the state textbook directory.{% endif %}</li>
+  </ul>
+</section>
