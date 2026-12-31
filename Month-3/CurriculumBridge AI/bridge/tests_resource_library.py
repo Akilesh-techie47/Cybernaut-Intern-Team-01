@@ -1,4 +1,5 @@
 from io import BytesIO
+from email.message import Message
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -107,6 +108,34 @@ class ResourceLibraryTests(TestCase):
         self.assertNotContains(page, 'Pending Drive fixture')
         self.assertNotContains(page, 'drive.google.com/file/')
         self.assertNotContains(page, 'https://www.cambridgeinternational.org/')
+
+    def test_public_workbook_has_source_attribution_and_only_serves_reviewed_bytes(self):
+        from bridge import open_workbook
+        url = '/library/open-workbook'
+        page = self.client.get(url)
+        self.assertContains(page, open_workbook.PDF_URL)
+        self.assertContains(page, 'https://creativecommons.org/licenses/by/3.0/')
+        self.assertContains(page, 'Supplemental Maths practice from Utah')
+        self.assertContains(page, f'data-content="{url}/pdf"')
+        data = b'%PDF-1.7 original test file'
+        with patch.object(open_workbook, 'workbook_bytes', return_value=data):
+            response = self.client.get(url + '/pdf')
+            self.assertEqual(response.content, data)
+            self.assertEqual(response['Content-Type'], 'application/pdf')
+        headers = Message()
+        headers['Content-Type'] = 'application/pdf'
+        headers['Content-Length'] = str(len(data))
+        with (
+            patch.object(open_workbook, 'PDF_SIZE', len(data)),
+            patch.object(open_workbook, 'build_opener') as build,
+        ):
+            upstream = build.return_value.open.return_value.__enter__.return_value
+            upstream.status, upstream.headers, upstream.read.return_value = 200, headers, data
+            open_workbook.workbook_bytes.cache_clear()
+            self.assertEqual(self.client.get(url + '/pdf').status_code, 503)
+            request = build.return_value.open.call_args.args[0]
+            self.assertEqual(request.full_url, open_workbook.PDF_URL)
+            open_workbook.workbook_bytes.cache_clear()
 
     def test_theme_session_and_redirect(self):
         self.client.force_login(self.users['s'])

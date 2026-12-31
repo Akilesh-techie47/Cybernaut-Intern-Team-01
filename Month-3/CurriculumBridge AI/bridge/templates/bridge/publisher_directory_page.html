@@ -1,6 +1,7 @@
 {% extends 'bridge/base.html' %}{% load bridge_labels %}
 {% block content %}
 <h1>{{ 'Resource library'|tr:lang }}</h1>
+<p><a class="button" href="{% url 'read-open-workbook' %}">Read the open Grade 7 Maths workbook</a></p>
 {% include 'bridge/publisher_directories.html' %}
 <p><a href="{% url 'resource-library' %}">{{ 'Resource library'|tr:lang }}</a></p>
 {% endblock %}

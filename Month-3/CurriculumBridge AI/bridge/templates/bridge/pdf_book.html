@@ -5,11 +5,17 @@
 {% endblock %}
 {% block content %}
 <section class="book-reader" aria-labelledby="book-title" data-pdf-book
-         data-content="{% url 'resource-pdf-content' resource.pk %}"
+         data-content="{{ pdf_content_url }}"
          data-engine="{% static 'bridge/pdfjs/build/pdf.min.mjs' %}"
          data-worker="{% static 'bridge/pdfjs/build/pdf.worker.min.mjs' %}">
   <p><a href="{% url 'resource-library' %}">{{ 'Resource library'|tr:lang }}</a></p>
-  <h1 id="book-title">{{ resource.title }}</h1>
+  <h1 id="book-title">{{ title }}</h1>
+  {% if publisher_pdf_url %}
+  <p>Supplemental Maths practice from Utah, USA. Topics include probability, fractions, decimals and percents.</p>
+  <p>First published by Math Materials Access Improvement for Seventh and Eighth Grades, © 2013. Chapter credits the University of Utah Middle School Math Project and Utah State Office of Education, © 2014.</p>
+  <p><a href="{{ publisher_pdf_url }}" target="_blank" rel="noopener noreferrer">Original publisher PDF</a> ·
+    <a href="{{ license_url }}" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> · PDF pages reproduced unchanged.</p>
+  {% endif %}
   <p role="status" data-pdf-status>Opening book…</p>
   <div class="pdf-stage">
     <div class="pdf-spread" data-pdf-spread>
@@ -28,6 +34,6 @@
     <label class="pdf-scrubber">Go to page <input type="range" data-pdf-scrubber min="1" max="1" value="1" disabled></label>
   </nav>
   <noscript><p>Enable JavaScript to turn pages here, or download the PDF.</p></noscript>
-  <p><a href="{% url 'resource-pdf-content' resource.pk %}">Download PDF</a></p>
+  <p><a href="{{ pdf_content_url }}">Download PDF</a></p>
 </section>
 {% endblock %}

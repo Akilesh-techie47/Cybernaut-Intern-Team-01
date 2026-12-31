@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 from .models import LearningResource
@@ -50,8 +51,10 @@ def reader_resource(request, pk):
 def read_pdf(request, pk):
     resource = reader_resource(request, pk)
     from .pages import language_context
-    return render(request, 'bridge/pdf_book.html',
-                  {**language_context(request), 'resource': resource})
+    return render(request, 'bridge/pdf_book.html', {
+        **language_context(request), 'title': resource.title,
+        'pdf_content_url': reverse('resource-pdf-content', args=[resource.pk]),
+    })
 
 
 def open_pdf(resource):

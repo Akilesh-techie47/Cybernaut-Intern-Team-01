@@ -4,6 +4,7 @@ from django.views.generic import TemplateView
 from bridge.middleware import LocalizedLoginView
 from bridge.resource_library import library, resource_review, theme
 from bridge.private_resources import download, pdf_content, read_pdf
+from bridge.open_workbook import open_workbook_content, read_open_workbook
 from bridge.resource_ingest import ingest
 from bridge.drive_classify import classify
 from bridge.demo_materials import read_demo_material, read_grade7_maths
@@ -22,6 +23,8 @@ urlpatterns = [
     path('library/publishers', TemplateView.as_view(template_name='bridge/publisher_directory_page.html'),
          name='publisher-directory'),
     path('library/grade-7-maths/read', read_grade7_maths, name='read-grade7-maths'),
+    path('library/open-workbook', read_open_workbook, name='read-open-workbook'),
+    path('library/open-workbook/pdf', open_workbook_content, name='open-workbook-content'),
     path('library/<int:pk>/read-demo', read_demo_material, name='resource-read-demo'),
     path('library/<int:pk>/classify-drive', classify, name='drive-classify'),
     path('library/<int:pk>/download', download, name='resource-download'),

@@ -6,6 +6,7 @@
 <h1>{{ 'Resource library'|tr:lang }}</h1>
 <p>{{ 'Reviewed resource descriptions and approved links. Coverage is partial. File access depends on rights and permission.'|tr:lang }}</p>
 <p><a class="button" href="{% url 'read-grade7-maths' %}">Open Grade 7 Maths practice book</a></p>
+<p><a class="button" href="{% url 'read-open-workbook' %}">Read the open Grade 7 Maths workbook</a></p>
 <p><a href="{% url 'publisher-directory' %}">{% if lang == 'ta' %}அதிகாரப்பூர்வ நூல் பட்டியல்கள்{% else %}Official publisher sites{% endif %}</a></p>
 </div>{% include 'bridge/classroom_art.html' %}</section>
 <form method="get" class="card" data-library-filter>
